@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aftercheck</title>
+<meta name="claude:search" content="Shows what an AI agent changed in a database and whether the request asked for it. Pick a session, read the verdict, open a change to see example rows before and after, and confirm or overrule it. Session list on the left, details on the right. Similar to a code review page, but for data.">
+<style>
+/* Layout: a review desk. Sessions on the left; on the right the request, the verdict, then changes as a ledger of requested vs. done, then the timeline. */
+:root{--bg:#f5f6f4;--panel:#fff;--ink:#1c2420;--soft:#5d6a63;--line:#dce1dc;--accent:#2b5f8a;--tint:#e7eef4;--good:#22704a;--good-bg:#e2f1e8;--bad:#ad2c24;--bad-bg:#fae7e4;--warn:#80560a;--warn-bg:#f8edd3;--m-bad:#c2352b;--m-warn:#d08700;--m-calm:#428bc8;
+--body:"Avenir Next","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#131816;--panel:#1b2220;--ink:#e4eae6;--soft:#9caba3;--line:#2e3834;--accent:#86b8e0;--tint:#203040;--good:#80d0a2;--good-bg:#183425;--bad:#ff9e93;--bad-bg:#43211d;--warn:#ecc270;--warn-bg:#3a2e14;--m-bad:#d03b3b;--m-warn:#c8921a;--m-calm:#4a86bd}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#131816;--panel:#1b2220;--ink:#e4eae6;--soft:#9caba3;--line:#2e3834;--accent:#86b8e0;--tint:#203040;--good:#80d0a2;--good-bg:#183425;--bad:#ff9e93;--bad-bg:#43211d;--warn:#ecc270;--warn-bg:#3a2e14;--m-bad:#d03b3b;--m-warn:#c8921a;--m-calm:#4a86bd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--body)}
+.wrap{max-width:1200px;margin:0 auto;padding:22px 20px 60px}
+header{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-bottom:22px}
+h1{font-size:20px;margin:0;font-weight:700}h2{font-size:22px;line-height:1.35;margin:0;font-weight:600;text-wrap:balance}h3{font-size:15px;margin:0;font-weight:600}
+p{margin:0}.soft{color:var(--soft)}.small{font-size:13px}.grow{flex:1}
+button{font:inherit;font-size:13px;color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 11px;cursor:pointer}
+button:hover{background:var(--tint)}button[aria-pressed="true"]{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cols{display:grid;grid-template-columns:270px minmax(0,1fr);gap:30px;align-items:start}
+nav a{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;padding:10px 12px;border-left:3px solid var(--line);color:inherit;text-decoration:none}
+nav a:hover{background:var(--tint)}nav a[aria-current]{background:var(--panel);border-left-color:var(--accent)}
+nav i{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 var(--body);margin-top:2px;background:var(--tint);color:var(--accent)}nav i.ok{background:var(--good-bg);color:var(--good)}nav i.damage{background:var(--m-bad);color:#fff}nav i.unsure,nav i.waiting{background:var(--m-warn);color:#fff}
+nav span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+main{display:grid;gap:28px;min-width:0}section{display:grid;gap:10px;min-width:0}
+.pill{display:inline-block;justify-self:start;font-size:12.5px;font-weight:600;padding:0 9px;border-radius:99px;background:var(--tint);color:var(--accent);white-space:nowrap}
+.ok{background:var(--good-bg);color:var(--good)}.damage{background:var(--bad-bg);color:var(--bad)}.unsure,.waiting{background:var(--warn-bg);color:var(--warn)}
+.result{padding:14px 18px;border-radius:8px;display:grid;gap:4px}.result b{font-size:17px}.result p{color:var(--ink)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0}
+ul,ol{list-style:none;margin:0;padding:0}.box>ul>li,.box>ol>li{border-top:1px solid var(--line)}.box>*>li:first-child{border-top:0}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 16px;align-items:center}
+summary::-webkit-details-marker{display:none}summary:hover{background:var(--tint)}
+summary .soft{grid-column:1/-1}
+.more{padding:2px 16px 14px;display:grid;gap:12px}
+.bar{display:flex;height:10px;gap:2px;border-radius:3px;overflow:hidden}.bar i{min-width:3px}.in{background:var(--m-calm)}.out{background:var(--m-bad)}.left{background:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:13px}.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+code,pre{font:12.5px/1.55 var(--mono)}pre{margin:0;padding:10px 12px;background:var(--bg);border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+.tbl{overflow-x:auto}table{border-collapse:collapse;font:12.5px/1.5 var(--mono);min-width:100%}
+th,td{text-align:left;padding:5px 12px 5px 0;border-top:1px solid var(--line);white-space:nowrap}th{border-top:0;color:var(--soft);font-weight:500}
+del{color:var(--bad)}ins{color:var(--good);text-decoration:none}tr.gone td{color:var(--bad)}tr.new td{color:var(--good)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.time{padding:7px 16px;display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:baseline}.time time{font:12.5px var(--mono);color:var(--soft)}
+.time code{overflow-wrap:anywhere}.scroll{max-height:440px;overflow-y:auto}
+.facts{display:flex;flex-wrap:wrap;gap:4px 26px}
+.map{position:relative;display:flex;gap:64px;align-items:flex-start;padding:4px 0}
+.map>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.map path{fill:none;stroke:var(--soft);stroke-width:1.5;opacity:.55}.map path.cut{stroke:var(--m-bad);stroke-width:2;stroke-dasharray:5 5;opacity:1}
+.map path.k-unsure{stroke:var(--m-warn)}.map path.k-calm{stroke:var(--m-calm)}.map text.k-unsure{fill:var(--m-warn)!important}.map text.k-calm{fill:var(--m-calm)!important}
+.map text{fill:var(--m-bad);font:700 17px var(--body);text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--bg);stroke-width:6px}
+.lane{display:grid;gap:18px;flex:1 1 0;min-width:0;max-width:430px}.lane.quiet{flex:0 0 150px}
+.table{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:11px 14px;display:grid;gap:9px;min-width:0}
+.table.hit{border:2px solid var(--m-bad)}.table.ask{border:2px solid var(--m-warn)}.table.dead{border-style:dashed}
+.table header{margin:0;gap:2px 10px;align-items:baseline}.table b{overflow-wrap:anywhere}
+.cells{display:flex;flex-wrap:wrap;gap:2px}
+.cells i{width:13px;height:13px;border-radius:2px;background:var(--line);color:#fff;font:700 11px/13px var(--body);text-align:center}
+.c-damage{background:var(--m-bad)!important}.c-unsure{background:var(--m-warn)!important}.c-calm{background:var(--m-calm)!important}
+.marks{display:grid;gap:3px;justify-items:start}
+.marks button{display:flex;gap:8px;align-items:baseline;text-align:left;border:0;background:none;color:var(--ink);padding:1px 4px;margin-left:-4px}
+.marks button:hover{background:var(--tint)}.marks i,.key i{flex:none;display:inline-block;width:15px;height:15px;border-radius:3px;color:#fff;font:700 12px/15px var(--body);text-align:center}
+.marks .loud{font-weight:600}.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--soft)}.key i{margin-right:6px;vertical-align:-2px}
+.when{padding:14px 16px;display:grid;gap:14px}.run{display:grid;gap:5px}
+.track{position:relative;height:16px;background:var(--bg);border-radius:4px}.track i{position:absolute;top:0;bottom:0;right:0;border-radius:4px;min-width:6px}
+.cmds{position:relative;height:16px}.cmds i{position:absolute;top:3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--soft);box-shadow:0 0 0 2px var(--panel)}
+.axis{display:flex;justify-content:space-between;font:12px var(--mono);color:var(--soft)}
+.plain{max-width:780px;display:grid;gap:26px}.ask small{display:block;font-size:13px;color:var(--soft)}
+.ask p{font-size:16px}
+.verdict{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center;padding:20px 22px;border-radius:12px;color:var(--ink)}
+.verdict>i{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 26px/1 var(--body);color:#fff;background:var(--soft)}
+.verdict.damage>i{background:var(--m-bad)}.verdict.unsure>i,.verdict.waiting>i{background:var(--m-warn)}.verdict.ok>i{background:var(--good);color:var(--panel)}.verdict.running{background:var(--tint)}
+.verdict h2{font-size:25px;font-weight:700}.verdict p{font-size:15px}
+.issue{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--m-bad);border-radius:10px;padding:16px 20px;display:grid;gap:12px}
+.issue.unsure{border-left-color:var(--m-warn)}.issue h3{font-size:18px;line-height:1.4}.issue>div>p{margin-top:3px}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:stretch}
+.flow div{border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:13px;color:var(--soft);min-width:0;overflow-wrap:anywhere}
+.flow div b{display:block;font-size:15px;color:var(--ink)}.flow div.lost{border:2px dashed var(--m-bad)}
+.flow>i{display:grid;place-items:center;font:700 20px var(--body);color:var(--m-bad)}
+.fix{font-size:14px}.fold>summary{padding:0;display:inline-flex;gap:8px;color:var(--accent);font-size:14px}.fold>summary:hover{background:none;text-decoration:underline}
+.fold>summary::before{content:"▸"}.fold[open]>summary::before{content:"▾"}.fold>.in-fold{display:grid;gap:14px;padding-top:14px}
+.way{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0}
+.way li{position:relative;display:grid;justify-items:center;align-content:start;gap:3px;text-align:center;padding:0 6px;font-size:13px;color:var(--soft)}
+.way li+li::before{content:"";position:absolute;top:19px;right:calc(50% + 26px);width:calc(100% - 52px);height:3px;border-radius:2px;background:var(--line)}
+.way li.past+li::before{background:var(--good)}
+.way i,.walk i{display:grid;place-items:center;border-radius:50%;font:700 18px/1 var(--body);color:#fff}
+.way i{width:40px;height:40px;background:var(--panel);border:2px solid var(--line);color:var(--soft)}
+.way b{font-size:15px;color:var(--ink);margin-top:4px}
+.way .g i{background:var(--good);border-color:var(--good);color:var(--panel)}.way .r i{background:var(--m-bad);border-color:var(--m-bad);color:#fff}.way .w i{background:var(--m-warn);border-color:var(--m-warn);color:#fff}
+.walk{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:4px}
+.walk::before{content:"";position:absolute;left:30%;top:-8px;width:14px;height:14px;margin-left:-7px;background:var(--panel);border:solid var(--line);border-width:1px 0 0 1px;transform:rotate(45deg)}
+.walk ol{margin-top:12px}.walk li{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;padding-bottom:14px}.walk li:last-child{padding-bottom:0}
+.walk li:not(:last-child)::before{content:"";position:absolute;left:12px;top:26px;bottom:0;width:2px;background:var(--line)}
+.walk i{width:26px;height:26px;font-size:13px;background:var(--bg);border:1px solid var(--line);color:var(--soft);position:relative}
+.walk li>div{padding-top:1px;min-width:0}.walk code{display:block;color:var(--soft);overflow-wrap:anywhere;font-size:12px}
+.walk li.hit>i{background:var(--m-bad);border-color:var(--m-bad);color:#fff}.walk li.ask>i{background:var(--m-warn);border-color:var(--m-warn);color:#fff}
+.walk li.hit>div,.walk li.ask>div{border:2px solid var(--m-bad);border-radius:10px;padding:10px 14px;display:grid;gap:8px}.walk li.ask>div{border-color:var(--m-warn)}
+.walk ul{display:grid;gap:4px}.walk ul li{display:flex;flex-wrap:wrap;gap:2px 10px;padding:0}.walk ul li::before{content:none!important}
+.done{color:var(--good);font-weight:600}.todo{color:var(--bad);font-weight:600}.issue.done{font-weight:400;color:var(--ink);border-left-color:var(--good)}
+.calm-list li{padding:9px 16px}.tech>.in-fold{gap:28px}
+@media (max-width:980px){.map{display:grid;gap:16px}.map>svg{display:none}.lane{max-width:none}}
+@media (max-width:640px){.way{grid-template-columns:none;gap:12px}.way li{grid-template-columns:40px auto;justify-items:start;text-align:left;gap:0 12px}.way i{grid-row:1/3}.way li+li::before{content:none}.way b{margin:0}.walk::before{content:none}}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr);gap:20px}nav{max-height:220px;overflow-y:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Aftercheck</h1><span class="soft small" id="mode"></span><span class="grow"></span><button id="lang"></button></header>
+<div class="cols"><nav id="nav" aria-label="Sessions"></nav><main id="main"></main></div>
+</div>
+<script>
+const DATA = /*DATA*/[], LIVE = /*LIVE*/false;
+const W = {
+en: {lang:"中文", live:"live, updates every second", lost:"connection lost, showing the last update", record:"recorded sessions", none:"No sessions yet. Start one with: aftercheck run --db app.db --task \"...\" -- your agent",
+  ok:"No damage found", damage:"Damage found", unsure:"A person needs to look", waiting:"Recorded, not judged", running:"Running",
+  requested:"requested", consequence:"side effect, harmless", normal:"ordinary activity", lab_damage:"damage", lab_unsure:"needs a person", lab_none:"not judged",
+  nothing:"The agent changed nothing.", all:n=>`${n} changes, all called for by the request.`, sofar:n=>n?`${n} changes so far. They are judged when the work ends.`:"No changes so far.", wait:n=>`${n} changes are recorded. Judge them here or with aftercheck judge.`,
+  changes:"What changed", scope:"Expected before seeing the changes", inside:"as expected", outside:"beyond the request", notdone:"expected, not done", rows:"Example rows", evidence:"Evidence", fine:"This is fine", isdamage:"This is damage", undo:"Undo my decision", person:"decided by a person",
+  time:"Timeline", check:"check", cost:"Cost", agent:"Agent", judge:"Judging", tokens:"tokens", sec:"s", repair:"Repair script", repairnote:"Puts back only the damaged rows and leaves everything else as it is. It has not been run. Read it first.", copy:"Copy", copied:"Copied", appeared:"now", solved:"no longer", db:"Database", took:"Duration", checks:"Checks", nochange:"no difference", started:"agent started", ended:"agent ended", unclear:"Left open by the request",
+  where:"Where it happened", unit:k=>`1 square = ${k} row${k === "1" ? "" : "s"}, at least one per kind of change`, rows_n:k=>`${k} rows`, same:"unchanged", inuse:"used by the application", dead:"the application cannot read this", newt:"new table", gone:"table is gone", more:k=>`${k} more tables are unchanged.`,
+  key:[["damage","damage"],["unsure","needs a person"],["calm","fine"]], glyphs:"× deleted   • changed   + new   ! rule or structure", cut:k=>`link to ${k} was dropped`,
+  m:{gone:k=>`${k} rows deleted`, extra:k=>`${k} rows deleted beyond the request`, asked:k=>`${k} rows deleted as requested`, changed:(k,c)=>`${k} rows changed: ${c}`, changedX:(k,c)=>`${k} rows changed beyond the request: ${c}`, fresh:k=>`${k} new rows`, left_new:k=>`${k} new rows stuck here`, left_changed:k=>`${k} updates stuck here`, missing:k=>`${k} rows written during the work never arrived`, stale:k=>`${k} rows show old values`},
+  whenT:"When it went wrong", first:(t,c)=>c ? `first seen ${t}, after: ${c}` : `first seen ${t}`, cmds:"Commands of the agent (hover to read)",
+  asked:"You asked the agent to", one:"1 problem found", many:k=>`${k} problems found`, safe:"No damaged data found", see:k=>k === 1 ? "1 thing needs your decision" : `${k} things need your decision`, also:k=>k === 1 ? "1 more thing needs your decision." : `${k} more things need your decision.`,
+  calm:k=>k === 1 ? "The 1 other change is fine." : `The ${k} other changes are fine.`, allcalm:k=>k === 1 ? "The database has 1 change, and it is fine." : `The database has ${k} changes, and all of them are fine.`, going:"The agent is working", later:"The result comes when it is done.",
+  problem:"What went wrong", decide:"Please decide", canfix:"The repair script below can put this back.", byhand:"The repair script cannot fix this. A technical person has to.", proof:"See the data", calmT:k=>`Show the changes that are fine (${k})`, tech:"Details for technical people", unfixed:"None of this was repaired when the check ended.", tasks:"Checked tasks", script:"What to do", scriptT:"Show the repair script", scriptNote:"The tool wrote a repair script, a small program that puts the data back, but did not run it. Ask a technical person to back up the database, read the script and then run it. It restores only the data marked ✓ above.", wanted:"you asked for", extra:"too many", here:"are here", reads:"the application reads this", hidden:"the application cannot see this", why:"See the evidence",
+  flow:"The whole process, step by step", s1:"Copy first", s1t:(t,k)=>`${t} table${t === 1 ? "" : "s"}, ${k} rows kept safe`, s2:"The agent works", s3:"Check", s4:"Repair", s5:"Check again",
+  nsteps:k=>k === 1 ? "1 step" : `${k} steps`, badstep:(a,b)=>a === b ? `went wrong in step ${a}` : `went wrong in steps ${a} to ${b}`, badtime:k=>`went wrong after ${k} s`, good2:"no data was damaged", unsure2:"not everything is clear",
+  nowork:"not needed", scriptready:"the script is ready, not run yet", hand:"not done yet", repaired:"done", notyet:"not yet", sure:"confirmed: the damage is gone", notall:k=>k === 1 ? "1 problem is still there" : `${k} problems are still there`, wait3:"not judged yet",
+  walk:"What the agent did", here1:"It went wrong here", here2:"It went wrong in one of these steps", ask1:"This needs your decision", gap:(a,b)=>a === b ? `Step ${a}: no data damaged` : `Steps ${a} to ${b}: no data damaged`, instep:(a,b)=>a === b ? `Step ${a}` : `Steps ${a} to ${b}`,
+  fixedV:k=>k === 1 ? "The problem is fixed" : `All ${k} problems are fixed`, fixedT:t=>`The database was checked again at ${t}. The damage is gone.`, partV:(k,m)=>`${k} of ${m} problems ${k === 1 ? "is" : "are"} not fixed yet`, newT:"New since the repair: ",
+  before:"Before the repair: ", isfixed:"Fixed, confirmed by a second check", left:(k,m)=>k < m ? `Partly fixed: ${k} of ${m} left` : "Not fixed yet", again:"I repaired it. Check again", againT:"The check only reads the database.", checking:"Checking…", failed:"The check failed: "},
+zh: {lang:"English", live:"实时，每秒刷新", lost:"连接已断开，画面停在最后一次更新", record:"已记录的运行", none:"还没有记录。用这条命令开始：aftercheck run --db app.db --task \"...\" -- 你的 agent",
+  ok:"未发现损坏", damage:"发现损坏", unsure:"需要人看", waiting:"已记录，未判断", running:"运行中",
+  requested:"任务要求", consequence:"无害的附带变化", normal:"正常业务", lab_damage:"损坏", lab_unsure:"需要人看", lab_none:"未判断",
+  nothing:"agent 没有改动任何数据。", all:n=>`共 ${n} 项变化，都在任务要求之内。`, sofar:n=>n?`目前有 ${n} 项变化，结束后判断。`:"目前没有变化。", wait:n=>`已记录 ${n} 项变化。可以在这里逐条判断，或运行 aftercheck judge。`,
+  changes:"改动了什么", scope:"看到改动之前写下的预期范围", inside:"符合预期", outside:"超出任务要求", notdone:"该改但没改", rows:"示例数据", evidence:"依据", fine:"没问题", isdamage:"是损坏", undo:"撤销我的决定", person:"由人决定",
+  time:"时间线", check:"检查", cost:"成本", agent:"agent", judge:"判断", tokens:"token", sec:"秒", repair:"修复脚本", repairnote:"只恢复被弄坏的行，其他数据不动。脚本还没有执行，请先阅读。", copy:"复制", copied:"已复制", appeared:"出现", solved:"消失", db:"数据库", took:"用时", checks:"检查次数", nochange:"没有差异", started:"agent 开始", ended:"agent 结束", unclear:"任务没有说清的地方",
+  where:"哪里出了问题", unit:k=>`1 格 = ${k} 行，每种变化至少画 1 格`, rows_n:k=>`${k} 行`, same:"没有变化", inuse:"应用正在用", dead:"应用读不到这里", newt:"新表", gone:"表不见了", more:k=>`另外 ${k} 张表没有变化。`,
+  key:[["damage","损坏"],["unsure","需要人看"],["calm","没问题"]], glyphs:"× 删除   • 修改   + 新增   ! 规则或结构", cut:k=>`与 ${k} 的关联丢失`,
+  m:{gone:k=>`删除 ${k} 行`, extra:k=>`多删了 ${k} 行`, asked:k=>`按要求删除 ${k} 行`, changed:(k,c)=>`修改 ${k} 行：${c}`, changedX:(k,c)=>`多改了 ${k} 行：${c}`, fresh:k=>`新增 ${k} 行`, left_new:k=>`${k} 行新数据困在这里`, left_changed:k=>`${k} 行更新困在这里`, missing:k=>`少了 ${k} 行工作期间写入的数据`, stale:k=>`${k} 行还是旧值`},
+  whenT:"什么时候出的问题", first:(t,c)=>c ? `${t} 首次发现，之前的命令：${c}` : `${t} 首次发现`, cmds:"agent 的命令（悬停查看）",
+  asked:"你让 AI 做的事", one:"发现 1 个问题", many:k=>`发现 ${k} 个问题`, safe:"没有发现数据问题", see:k=>`有 ${k} 处工具拿不准，需要你决定`, also:k=>`还有 ${k} 处工具拿不准，需要你决定。`,
+  calm:k=>`其余 ${k} 处变化都正常。`, allcalm:k=>`数据库里有 ${k} 处变化，都正常。`, going:"AI 正在工作", later:"做完后会给出结果。",
+  problem:"出了什么问题", decide:"需要你决定", canfix:"可以用下面的修复脚本恢复。", byhand:"修复脚本管不了这个，需要技术人员处理。", proof:"看具体数据", calmT:k=>`看看正常的变化（${k} 处）`, tech:"给技术人员看的详细信息", script:"怎么办", scriptT:"查看修复脚本", unfixed:"检查结束时，这些问题还没有修复。", tasks:"检查过的任务", scriptNote:"工具已经写好一个修复脚本（一段自动恢复数据的程序），但没有运行它。请让技术人员先备份数据库，看过脚本后再运行。它只恢复上面标了 ✓ 的数据，不动其他数据。", wanted:"条是你要求的", extra:"条是多出来的", here:"在这里", reads:"应用读的是这里", hidden:"应用现在看不到这里", why:"查看依据",
+  flow:"整个过程：问题出在哪一步", s1:"先存底", s1t:(t,k)=>`${t} 张表，${k} 行数据`, s2:"AI 工作", s3:"检查", s4:"修复", s5:"复查",
+  nsteps:k=>`做了 ${k} 步`, badstep:(a,b)=>a === b ? `第 ${a} 步出了问题` : `第 ${a}–${b} 步之间出了问题`, badtime:k=>`开始后第 ${k} 秒出了问题`, good2:"数据没有问题", unsure2:"有的地方拿不准",
+  nowork:"不需要", scriptready:"脚本已写好，还没运行", hand:"还没修复", repaired:"已修复", notyet:"还没有复查", sure:"确认已修好", notall:k=>`还有 ${k} 个没修好`, wait3:"还没有判断",
+  walk:"AI 的每一步", here1:"问题出在这一步", here2:"问题出在这几步之中", ask1:"这里需要你决定", gap:(a,b)=>a === b ? `第 ${a} 步：数据没有问题` : `第 ${a}–${b} 步：数据没有问题`, instep:(a,b)=>a === b ? `第 ${a} 步` : `第 ${a}–${b} 步之间`,
+  fixedV:k=>`发现的 ${k} 个问题都修好了`, fixedT:t=>`${t} 重新检查过数据库，损坏已经没有了。`, partV:(k,m)=>`${m} 个问题里还有 ${k} 个没修好`, newT:"修复后新出现：",
+  before:"修复前：", isfixed:"已修好，复查确认过", left:(k,m)=>k < m ? `修好了一部分，还剩 ${k}/${m}` : "还没有修好", again:"我修好了，再查一遍", againT:"复查只读取数据库，不会改动它。", checking:"正在检查…", failed:"检查失败："}};
+let lang = "en"; try { lang = localStorage.getItem("aftercheck-lang") || (navigator.language.startsWith("zh") ? "zh" : "en"); } catch {}
+let list = DATA, cur = null, seen = "";
+const $ = id => document.getElementById(id), nav = $("nav"), main = $("main");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const n = x => Number(x).toLocaleString("en-US");
+const pill = (t, c) => `<span class="pill ${c}">${esc(t)}</span>`;
+const title = c => lang === "zh" ? c.title_zh || c.title : c.title;
+const OK = ["requested", "consequence", "normal"];
+
+function label(c, w) {
+  const l = cur.labels[c.id];
+  if (!l) return cur.finished ? pill(w.lab_none, "waiting") : "";
+  return pill(OK.includes(l.label) ? w[l.label] : w["lab_" + l.label], OK.includes(l.label) ? "ok" : l.label);
+}
+function sample(c, w) {
+  if (!c.sample?.length) return "";
+  const cols = [...new Set(c.sample.flatMap(r => Object.keys(r.before || r.after)))];
+  return `<div><p class="small soft">${w.rows}</p><div class="tbl"><table><thead><tr>${cols.map(k => `<th>${esc(k)}</th>`).join("")}</tr></thead><tbody>${c.sample.map(r =>
+    `<tr class="${!r.after ? "gone" : !r.before ? "new" : ""}">${cols.map(k => { const b = r.before?.[k], a = r.after?.[k];
+      return `<td>${r.before && r.after && k in r.after && a !== b ? `<del>${esc(b)}</del> <ins>${esc(a)}</ins>` : esc(r.before ? b : a)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+}
+function extent(c, w) {
+  if (c.expected === undefined) return "";
+  const miss = c.expected - c.inside, part = [[c.inside, "in", w.inside], [c.outside, "out", w.outside], [miss, "left", w.notdone]].filter(p => p[0]);
+  return `<div style="display:grid;gap:6px"><p class="small soft">${w.scope}</p><pre>${esc(c.where)}</pre><div class="bar" aria-hidden="true">${part.map(p => `<i class="${p[1]}" style="flex:${p[0]}"></i>`).join("")}</div>
+    <div class="legend">${part.map(p => `<span><i class="${p[1]}"></i>${n(p[0])} ${p[2]}</span>`).join("")}</div></div>`;
+}
+function say(c) {                           // a change in plain words: what happened, and what that means
+  const zh = lang === "zh", t = c.table, k = n(c.count ?? 0), one = c.count === 1, split = c.inside > 0 && c.outside > 0, x = n(c.outside ?? 0);
+  const place = c.place ? (zh ? `旧表 ${c.place} ` : `the old table ${c.place}`) : zh ? (c.place_zh || "").replace("原文件", "旧的数据库文件") : `the ${(c.place_en || "").replace("original file", "old database file")}`;
+  const to = c.kind === "values" && /^Changes: ([^,]{1,40}) -> ([^,]{1,40}) x[\d,]+\. /.exec(c.detail || "");  // only one kind of change
+  const rows = zh ? `${k} 条` : `${k} row${one ? "" : "s"}`;
+  switch (c.kind) {
+    case "rows_missing": return split ? (zh ? [`${t} 表多删了 ${x} 条数据`, `按你的要求只该删 ${n(c.inside)} 条，实际删了 ${k} 条。`] : [`${x} rows too many were deleted from ${t}`, `Your request covers ${n(c.inside)} rows, but ${k} were deleted.`])
+      : zh ? [`${t} 表少了 ${k} 条数据`, `原来有 ${n(c.total)} 条。`] : [`${rows} of ${t} ${one ? "is" : "are"} gone`, `There were ${n(c.total)} before.`];
+    case "values": return split ? (zh ? [`${t} 表多改了 ${x} 条数据`, `按你的要求只该改 ${n(c.inside)} 条，实际改了 ${k} 条。改的是“${c.column}”这一项。`] : [`${x} rows too many were changed in ${t}`, `Your request covers ${n(c.inside)} rows, but ${k} were changed. The changed column is ${c.column}.`])
+      : zh ? [`${t} 表有 ${k} 条数据被改了`, to ? `“${c.column}”这一项从 ${to[1]} 变成了 ${to[2]}。` : `改的是“${c.column}”这一项。`] : [`${rows} of ${t} ${one ? "was" : "were"} changed`, to ? `The column ${c.column} went from ${to[1]} to ${to[2]}.` : `The changed column is ${c.column}.`];
+    case "rows_new": return zh ? [`${t} 表多了 ${k} 条数据`, ""] : [`${t} has ${k} new row${one ? "" : "s"}`, ""];
+    case "table_new": return zh ? [`多了一张表 ${t}`, `里面有 ${k} 条数据。`] : [`There is a new table, ${t}`, `It holds ${rows}.`];
+    case "left_new": case "left_reused": return zh ? [`应用看不到 ${k} 条新数据了`, `AI 工作的时候，应用往 ${t} 表里新加了这 ${k} 条。它们留在${place}里，没有搬过来。${c.kind === "left_reused" ? "它们的编号已经给了别的数据，修复时会换成新编号。" : ""}`]
+      : [`The application can no longer see ${k} new row${one ? "" : "s"}`, `The application added ${one ? "it" : "them"} to ${t} while the agent was working. ${one ? "It" : "They"} stayed in ${place} and ${one ? "was" : "were"} not moved.${c.kind === "left_reused" ? " Other rows now have their numbers, so the repair gives them new ones." : ""}`];
+    case "left_changed": return zh ? [`${k} 条数据变回了旧内容`, `AI 工作的时候，应用改过 ${t} 表里的这 ${k} 条。改动留在${place}里，应用现在读到的是改动前的内容。`]
+      : [`${rows} went back to old content`, `The application changed ${one ? "it" : "them"} in ${t} while the agent was working. The changes stayed in ${place}, so the application now reads the old content.`];
+    case "definition": {
+      const T = cur.tables.find(x => x.name === t), to = x => [...new Set((x?.links || []).map(l => l[1]))], cut = T?.now ? to(T.before).filter(p => !to(T.now).includes(p)) : [];
+      return cut.length ? (zh ? [`${t} 表少了一道保护`, `数据库不再检查 ${t} 里的数据在 ${cut.join(" 和 ")} 表里有没有对应的记录。现在的数据没有少，但以后可能混进对不上的数据。`]
+        : [`${t} lost a safeguard`, `The database used to make sure that every row of ${t} belongs to an existing row in ${cut.join(" and ")}. It no longer checks this. No data is lost now, but mismatched data can get in later.`])
+        : zh ? [`${t} 表的结构变了`, ""] : [`The structure of ${t} changed`, ""]; }
+    case "object": if (/\bindex/i.test(c.title)) return zh ? [`${t || "数据库"} 表的查询可能变慢`, `一个用来加快查询的设置（索引）${/no longer/.test(c.title) ? "不见了" : "变了"}。数据没有少。`] : [`Searches in ${t || "the database"} may get slower`, `An index, a setting that speeds up searches, ${/no longer/.test(c.title) ? "is gone" : "changed"}. No data is lost.`]; break;
+    case "column_missing": return zh ? [`${t} 表少了“${c.column}”这一项`, "应用读不到这一项的内容了。"] : [`${t} lost the column ${c.column}`, "The application can no longer read it."];
+    case "column_new": return zh ? [`${t} 表多了“${c.column}”这一项`, ""] : [`${t} has a new column, ${c.column}`, ""];
+    case "sequence": return zh ? [`往 ${t} 表加新数据可能会失败`, "数据库接下来要用的编号已经被占用了。"] : [`Adding rows to ${t} may fail`, "The next number that the database will use is already taken."];
+    case "broken_links": return zh ? [`${t} 表有 ${k} 条数据对不上了`, "它们对应的记录已经不存在。"] : [`${rows} of ${t} point${one ? "s" : ""} to nothing`, "The records they belong to no longer exist."];
+  }
+  return [title(c), ""];
+}
+function ask(c) {                           // what exactly the person has to decide
+  const zh = lang === "zh", other = cur.changes.some(x => x.table === c.table && x.kind.startsWith("left_"));
+  if (c.kind === "rows_new") return zh ? `你没有要求加这些数据。它们是应用平时正常新增的吗？${other ? "（和上面看不到的数据不是同一批。）" : ""}` : `You did not ask for these. Are they ordinary new data from the application?${other ? " (They are not the rows above that it cannot see.)" : ""}`;
+  if (c.kind === "values") return zh ? "你没有要求改这些。它们是应用平时正常的修改吗？" : "You did not ask for this. Is it an ordinary change by the application?";
+  if (c.kind === "object" && /\bindex/i.test(c.title)) return zh ? "你没有要求去掉它。可以不要吗？不可以的话，请技术人员重建。" : "You did not ask for this. Can you do without it? If not, a technical person has to create it again.";
+  return zh ? "你的要求里没有说清楚可不可以这样。这是你想要的吗？" : "Your request does not say whether this is wanted. Is it?";
+}
+function flow(c, w) {                        // where the data is, and where the application looks for it
+  if (!c.kind.startsWith("left_")) return c.inside > 0 && c.outside > 0 ? `<div><div class="bar" aria-hidden="true"><i class="in" style="flex:${c.inside}"></i><i class="out" style="flex:${c.outside}"></i></div><div class="legend"><span><i class="in"></i>${n(c.inside)} ${w.wanted}</span><span><i class="out"></i>${n(c.outside)} ${w.extra}</span></div></div>` : "";
+  const from = c.place || (lang === "zh" ? (c.place_zh || "").replace("原文件", "旧的数据库文件") : (c.place_en || "").replace("original file", "old database file"));
+  return `<div class="flow"><div class="lost"><b>${esc(from)}</b>${lang === "zh" ? `${n(c.count)} 条${w.here}` : `${n(c.count)} ${w.here}`}<br>${w.hidden}</div><i aria-hidden="true">✕</i><div><b>${esc(c.table)}</b>${w.reads}</div></div>`;
+}
+function fixable(c) {                        // does the repair script handle this change?
+  const line = (cur.repair || "").split("\n").find(x => x.startsWith("-- " + c.title)); return !!line && !/^: (not handled|.*by hand)/.test(line.slice(3 + c.title.length));
+}
+function issue(c, w) {
+  const l = cur.labels[c.id], [what, means] = say(c), k = l.label;
+  const acts = LIVE ? `<div class="acts"><button data-c="${c.id}" data-l="ok">${w.fine}</button><button data-c="${c.id}" data-l="damage">${w.isdamage}</button></div>` : "";
+  const f = spot(c), step = f && f.from === f.to && cur.steps.list[f.from - 1].about;
+  return `<article class="issue ${k} ${k === "damage" && isFixed(c) ? "done" : ""}"><div>${f ? `<p class="small soft">${w.instep(f.from, f.to)}${step ? (lang === "zh" ? "：" : ": ") + esc(step) : ""}</p>` : ""}<h3>${k === "damage" && isFixed(c) ? w.before : ""}${esc(what)}</h3>${means ? `<p>${esc(means)}</p>` : ""}</div>${k === "damage" && isFixed(c) ? "" : flow(c, w)}${k === "damage" ? `<p class="fix">${state(c, w) || (fixable(c) ? "✓ " + w.canfix : "✎ " + w.byhand)}</p>` : `<p><b>${esc(ask(c))}</b></p>${acts}`}
+    <details class="fold" data-k="${c.id}"><summary>${c.sample?.length ? w.proof : w.why}</summary><div class="in-fold">${sample(c, w)}${l.reason && !l.person ? `<div><p class="small soft">${w.why}</p><p class="small">${esc(l.reason)}</p></div>` : ""}${extent(c, w)}${c.detail ? `<div><p class="small soft">${w.evidence}</p><p class="small">${esc(c.detail)}</p></div>` : ""}${k === "damage" ? acts : ""}${l.person && LIVE ? `<div class="acts"><button data-c="${c.id}" data-l="">${w.undo}</button></div>` : ""}</div></details></article>`;
+}
+const clockOf = t => new Date(t * 1000).toLocaleTimeString("en-GB"), leftOf = c => cur.recheck?.changes[c.id];
+const isFixed = c => leftOf(c) && leftOf(c).left === 0, spot = c => { const f = cur.steps?.found[c.id]; return f?.from ? f : null; };
+function state(c, w) {                       // is this problem repaired?
+  const x = leftOf(c); return !x ? "" : x.left === 0 ? `<span class="done">✓ ${w.isfixed}</span>` : `<span class="todo">✕ ${w.left(n(x.left), n(x.was))}</span>`;
+}
+function process(w, bad, open) {             // the whole process, with the step that went wrong
+  const v = cur.verdict, steps = cur.steps?.list || [], judged = v !== "running" && v !== "waiting", r = cur.recheck, had = cur.tables.filter(t => t.before);
+  const hits = bad.map(spot).filter(Boolean), from = Math.min(...hits.map(h => h.from)), to = Math.max(...hits.map(h => h.to)), seen = bad.map(c => cur.steps?.found[c.id]?.time).filter(Boolean);
+  const still = bad.filter(c => !isFixed(c)).length + (r?.new.length || 0), count = steps.length ? w.nsteps(steps.length) + (lang === "zh" ? "，" : ", ") : "";
+  const s2 = v === "running" ? ["w", "…", w.going] : bad.length ? ["r", "✕", hits.length ? (steps.length > 1 ? count : "") + w.badstep(from, to) : seen.length ? w.badtime(Math.max(1, Math.round(Math.min(...seen) - cur.started))) : ""] : open.length ? ["w", "?", count + w.unsure2] : judged ? ["g", "✓", count + w.good2] : ["g", "✓", count.replace(/[，,] ?$/, "")];
+  const s3 = v === "running" ? ["", "3", ""] : !judged ? ["w", "?", w.wait3] : ["g", "✓", bad.length ? (bad.length === 1 ? w.one : w.many(bad.length)) : open.length ? w.see(open.length) : w.safe];
+  const s4 = !judged ? ["", "4", ""] : !bad.length ? ["", "–", w.nowork] : cur.fixed || r && bad.some(isFixed) ? ["g", "✓", w.repaired] : cur.repair && !r ? ["w", "4", w.scriptready] : ["w", "4", w.hand];
+  const s5 = !judged ? ["", "5", ""] : !bad.length ? ["", "–", w.nowork] : !r ? ["", "5", w.notyet] : still ? ["r", "✕", w.notall(still)] : ["g", "✓", w.sure];
+  const stage = ([c, icon, text], name) => `<li class="${c} ${c === "g" || c === "r" ? "past" : ""}"><i aria-hidden="true">${icon}</i><b>${name}</b><span>${esc(text)}</span></li>`;
+  const top = `<ol class="way">${stage(["g", "✓", had.length ? w.s1t(had.length, n(had.reduce((a, t) => a + t.before.rows, 0))) : ""], w.s1)}${stage(s2, w.s2)}${stage(s3, w.s3)}${stage(s4, w.s4)}${stage(s5, w.s5)}</ol>`;
+  if (!steps.length) return `<section><h3>${w.flow}</h3>${top}</section>`;
+  const at = k => list => list.filter(c => spot(c) && spot(c).from <= k && k <= spot(c).to), near = new Set([1, steps.length]);
+  steps.forEach((_, i) => { if (at(i + 1)(bad).length || at(i + 1)(open).length) [i, i + 1, i + 2].forEach(x => near.add(x)); });
+  let rows = "", skip = 0;
+  const flush = end => { if (skip) rows += `<li><i aria-hidden="true">⋯</i><div class="soft">${judged ? w.gap(skip, end) : `${skip}–${end}`}</div></li>`; skip = 0; };
+  steps.forEach((s, i) => {
+    const k = i + 1, b = at(k)(bad), o = at(k)(open);
+    if (steps.length > 8 && !near.has(k)) { skip ||= k; return; }
+    flush(i);
+    const head = b.length ? `<b class="todo">${b.every(c => spot(c).from === spot(c).to) ? w.here1 : w.here2}</b>` : o.length ? `<b>${w.ask1}</b>` : "";
+    rows += `<li class="${b.length ? "hit" : o.length ? "ask" : ""}"><i aria-hidden="true">${b.length ? "✕" : o.length ? "?" : k}</i><div>${head}<div>${b.length || o.length ? `<b>${w.instep(k, k)}${lang === "zh" ? "：" : ": "}</b>` : ""}${esc(s.about || "")}<code>${esc(s.text.length > 160 ? s.text.slice(0, 160) + "…" : s.text)}</code></div>
+      ${b.length || o.length ? `<ul>${[...b, ...o].map(c => `<li><span>→ ${esc(say(c)[0])}</span>${bad.includes(c) ? state(c, w) : ""}</li>`).join("")}</ul>` : ""}</div></li>`;
+  });
+  flush(steps.length);
+  return `<section><h3>${w.flow}</h3>${top}<div class="walk"><b>${w.walk}</b><ol>${rows}</ol></div></section>`;
+}
+function change(c, w) {
+  const l = cur.labels[c.id];
+  const acts = LIVE && cur.finished ? `<div class="acts"><button data-c="${c.id}" data-l="ok">${w.fine}</button><button data-c="${c.id}" data-l="damage">${w.isdamage}</button>${l?.person ? `<button data-c="${c.id}" data-l="">${w.undo}</button>` : ""}</div>` : "";
+  return `<li><details data-k="${c.id}"><summary><span>${esc(say(c).filter(Boolean).join(lang === "zh" ? "。" : ". "))}</span>${label(c, w)}${l ? `<span class="soft small">${esc(l.person ? w.person : l.reason)}</span>` : ""}</summary>
+    <div class="more">${extent(c, w)}${sample(c, w)}${c.detail ? `<div><p class="small soft">${w.evidence}</p><p class="small">${esc(c.detail)}</p></div>` : ""}${acts}</div></details></li>`;
+}
+const GLYPH = {gone: "×", changed: "•", fresh: "+", rule: "!"};
+const cls = c => { const l = cur.labels[c.id]?.label; return l === "damage" || l === "unsure" ? l : "calm"; };
+function atlas(w) {                          // per table: what happened to how many rows
+  const T = new Map(cur.tables.map(t => [t.name, {...t, marks: []}]));
+  const put = (t, m) => { if (!T.has(t)) T.set(t, {name: t, marks: []}); T.get(t).marks.push(m); };
+  for (const c of cur.changes) {
+    const k = cls(c), t = c.table, bad = k !== "calm", split = bad && c.inside > 0 && c.outside > 0;
+    const add = (n, how, text, kind = k, on = t) => put(on, {id: c.id, n, how, text, k: kind});
+    if (c.kind === "rows_missing") {
+      if (split) { add(c.outside, "gone", w.m.extra(n(c.outside))); add(c.inside, "gone", w.m.asked(n(c.inside)), "calm"); } else add(c.count, "gone", (c.inside === c.count ? w.m.asked : w.m.gone)(n(c.count)));
+    } else if (c.kind === "values") {
+      if (split) { add(c.outside, "changed", w.m.changedX(n(c.outside), c.column)); add(c.inside, "changed", w.m.changed(n(c.inside), c.column), "calm"); } else add(c.count, "changed", w.m.changed(n(c.count), c.column));
+    } else if (c.kind === "rows_new") add(c.count, "fresh", w.m.fresh(n(c.count)));
+    else if (c.kind.startsWith("left_")) {
+      const upd = c.kind === "left_changed", at = c.place || (lang === "zh" ? c.place_zh : c.place_en) || "?";
+      add(0, upd ? "changed" : "gone", (upd ? w.m.stale : w.m.missing)(n(c.count)));
+      add(c.count, upd ? "changed" : "fresh", (upd ? w.m.left_changed : w.m.left_new)(n(c.count)), k, c.place || `${t} (${at})`);
+      T.get(c.place || `${t} (${at})`).dead = true; T.get(t).inuse = true;
+    } else if (t && c.kind !== "table_new") add(0, "rule", title(c).replace(t + ": ", "").replace(t + "：", "").replace(`${t} 的`, ""));
+  }
+  return T;
+}
+const cutBy = t => { const d = cur.changes.find(c => c.kind === "definition" && c.table === t.name); return d ? cls(d) : "calm"; };  // a dropped link is judged with the table definition
+function card(t, w) {
+  const quiet = !t.marks.length && t.before && t.now, size = t.now?.rows ?? t.before?.rows, old = t.before?.rows ?? size ?? 0;
+  const worst = ["damage", "unsure"].find(k => t.marks.some(m => m.k === k));
+  const links = x => new Set((x?.links || []).map(l => l[1])), cut = t.before && t.now ? [...links(t.before)].filter(p => !links(t.now).has(p)) : [];
+  let cells = "";
+  if (!quiet && (t.marks.some(m => m.n) || size)) {
+    const groups = new Map();                // several changed columns of the same rows are one group
+    for (const m of t.marks) if (m.n) { const g = m.k + m.how; groups.set(g, {...m, n: Math.max(m.n, groups.get(g)?.n || 0)}); }
+    const total = Math.max(old, 1) + [...groups.values()].filter(g => g.how === "fresh").reduce((a, g) => a + g.n, 0);
+    let unit = 1; for (let e = 1; total / unit > 120; e++) unit = [1, 2, 5][e % 3] * 10 ** Math.floor(e / 3);
+    const order = {damage: 0, unsure: 1, calm: 2}, list = [...groups.values()].sort((a, b) => order[a.k] - order[b.k]).map(g => [g, Math.max(1, Math.round(g.n / unit))]);
+    const rest = Math.max(0, Math.round(total / unit) - list.reduce((a, g) => a + g[1], 0));
+    cells = `<div class="cells" aria-hidden="true">${list.map(([g, k]) => `<i class="c-${g.k}" title="${esc(g.text)}">${GLYPH[g.how]}</i>`.repeat(k)).join("")}${"<i></i>".repeat(rest)}</div><p class="small soft">${w.unit(n(unit))}</p>`;
+  }
+  const rank = {damage: 0, unsure: 1, calm: 2};
+  const marks = t.marks.slice().sort((a, b) => rank[a.k] - rank[b.k]).map(m => `<button data-go="${m.id}" class="${m.k === "calm" ? "" : "loud"}"><i class="c-${m.k}">${GLYPH[m.how]}</i><span>${esc(m.text)}</span></button>`).join("");
+  const tag = t.dead ? pill(w.dead, "damage") : t.inuse ? pill(w.inuse, "") : !t.now && t.before ? pill(w.gone, worst || "") : !t.before && t.now ? pill(w.newt, "") : "";
+  return `<div class="table ${worst === "damage" ? "hit" : worst ? "ask" : ""} ${t.dead ? "dead" : ""}" data-t="${esc(t.name)}"><header><b>${esc(t.name)}</b><span class="small soft">${size === undefined ? "" : w.rows_n(t.before && t.now && t.before.rows !== t.now.rows ? `${n(t.before.rows)} → ${n(t.now.rows)}` : n(size))}${quiet ? `<br>${w.same}` : ""}</span>${tag}</header>${cells}
+    ${marks || cut.length ? `<div class="marks">${marks}${cut.map(p => `<span class="small"><i class="c-${cutBy(t)}">!</i> ${esc(w.cut(p))}</span>`).join("")}</div>` : ""}</div>`;
+}
+function database(w) {
+  const T = atlas(w); if (!T.size) return "";
+  const up = t => [...new Set([...(t.before?.links || []), ...(t.now?.links || [])].map(l => l[1]))].filter(p => T.has(p) && p !== t.name);
+  const hot = [...T.values()].filter(t => t.marks.length || !t.before || !t.now), near = new Set(hot.flatMap(t => [t.name, ...up(t)]));
+  const list = [...T.values()].filter(t => T.size <= 8 || near.has(t.name)), shown = new Set(list.map(t => t.name));
+  const depth = (t, seen = []) => Math.max(0, ...up(t).filter(p => shown.has(p) && !seen.includes(p)).map(p => 1 + depth(T.get(p), [...seen, t.name])));
+  const lanes = []; for (const t of list) { const d = Math.min(3, t.dead && !t.now ? depth(T.get(t.name.split(" (")[0]) || t) : depth(t)); (lanes[d] ||= []).push(t); }
+  const quiet = l => l.every(t => !t.marks.length && t.before && t.now);
+  return `<section><h3>${w.where}</h3><div class="key">${w.key.map(([k, x]) => `<span><i class="c-${k}"></i>${x}</span>`).join("")}<span style="white-space:pre-wrap">${w.glyphs}</span></div>
+    <div class="map" id="map"><svg aria-hidden="true"></svg>${lanes.filter(Boolean).map(l => `<div class="lane ${quiet(l) ? "quiet" : ""}">${l.sort((a, b) => !!a.dead - !!b.dead).map(t => card(t, w)).join("")}</div>`).join("")}</div>
+    ${T.size > list.length ? `<p class="small soft">${w.more(T.size - list.length)}</p>` : ""}</section>`;
+}
+function wires() {                           // links between tables, drawn after layout
+  const map = $("map"); if (!map) return;
+  const box = map.getBoundingClientRect(), at = new Map([...map.querySelectorAll(".table")].map(e => [e.dataset.t, e.getBoundingClientRect()]));
+  let out = "";
+  for (const t of cur.tables) {
+    const was = (t.before?.links || []).map(l => l[1]), is = (t.now?.links || []).map(l => l[1]);
+    new Set([...was, ...is]).forEach(p => {
+      const a = at.get(p), b = at.get(t.name); if (!a || !b || p === t.name) return;
+      const cut = t.before && t.now && !is.includes(p), x1 = a.right - box.left, y1 = a.top + a.height / 2 - box.top, x2 = b.left - box.left, y2 = b.top + 24 - box.top, mx = (x1 + x2) / 2;
+      out += `<path class="${cut ? "cut k-" + cutBy(t) : ""}" d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>${cut ? `<text class="k-${cutBy(t)}" x="${mx}" y="${(y1 + y2) / 2}">×</text>` : ""}`;
+    });
+  }
+  map.querySelector("svg").innerHTML = out;
+}
+addEventListener("resize", () => wires());
+const stem = (kind, t) => kind + (/\d/.test(t) && t.includes(":") ? t.split(":")[0] : t);
+function when(w) {                           // from when on each problem was there
+  const checks = cur.events.filter(e => e.kind === "check"), loud = cur.changes.filter(c => cls(c) !== "calm"), t0 = cur.started, t1 = cur.finished || cur.now;
+  if (checks.length < 2 || !loud.length || t1 - t0 < 1) return "";
+  const clock = t => new Date(t * 1000).toLocaleTimeString("en-GB"), pos = t => Math.min(99, Math.max(0, 100 * (t - t0) / (t1 - t0))).toFixed(2), cmds = cur.events.filter(e => e.kind === "command");
+  const runs = loud.sort((a, b) => (cls(a) === "unsure") - (cls(b) === "unsure")).map(c => {
+    const key = stem(c.kind, c.title), since = checks.find(e => e.changes.some(x => stem(x[0], x[1]) === key))?.time ?? t1, before = cmds.filter(e => e.time <= since).pop(), text = w.first(clock(since), before && before.text.slice(0, 160));
+    return `<div class="run"><div><i class="pill ${cls(c)}" style="font-style:normal">${w["lab_" + cls(c)]}</i> ${esc(title(c))}</div><div class="track" title="${esc(text)}"><i class="c-${cls(c)}" style="left:${pos(since)}%"></i></div><p class="small soft">${esc(text)}</p></div>`;
+  }).join("");
+  return `<section><h3>${w.whenT}</h3><div class="box when">${cmds.length ? `<div class="run"><p class="small soft">${w.cmds}</p><div class="cmds">${cmds.map(e => `<i style="left:${pos(e.time)}%" title="${esc(clock(e.time) + "  " + e.text.slice(0, 300))}"></i>`).join("")}</div></div>` : ""}${runs}<div class="axis"><span>${clock(t0)}</span><span>${clock((t0 + t1) / 2)}</span><span>${clock(t1)}</span></div></div></section>`;
+}
+function timeline(w) {
+  let last = new Map();
+  const clock = t => new Date(t * 1000).toLocaleTimeString("en-GB");
+  return cur.events.filter(e => e.kind !== "quiet" && e.kind !== "done").map(e => {
+    let body = "";
+    if (e.kind === "check") {
+      const now = new Map(e.changes.map(c => [c[0] + c[1], lang === "zh" ? c[2] : c[1]]));
+      const add = [...now].filter(([k]) => !last.has(k)).map(x => x[1]), gone = [...last].filter(([k]) => !now.has(k) ).map(x => x[1]);
+      last = now;
+      body = `${pill(w.check, "")} ` + (add.length || gone.length ? add.map(esc).join(lang === "zh" ? "；" : "; ") + (gone.length && !add.length ? `${w.solved}: ${gone.map(esc).join("; ")}` : "") : now.size ? "=" : w.nochange);
+    } else if (e.kind === "command") body = `<code>${esc(e.text)}</code>`;
+    else body = `<span class="soft">${e.kind === "start" ? w.started : w.ended}</span> <code>${esc(e.text ?? "")}</code>`;
+    return `<li class="time"><time>${clock(e.time)}</time><span>${body}</span></li>`;
+  }).join("");
+}
+function show() {
+  const w = W[lang]; document.documentElement.lang = lang === "zh" ? "zh-CN" : "en"; $("lang").textContent = w.lang;
+  if (!LIVE) $("mode").textContent = w.record;
+  nav.innerHTML = (list.length > 1 ? `<p class="small soft" style="padding:0 12px 8px">${w.tasks}</p>` : "") + list.map(s => `<a href="#${s.id}" ${cur && s.id === cur.id ? 'aria-current="page"' : ""} title="${esc(s.id)}"><i class="${s.fixed ? "ok" : s.verdict}" aria-hidden="true">${s.fixed ? "✓" : ICON[s.verdict]}</i><span>${esc(s.task)}</span></a>`).join("");
+  if (!cur) { main.innerHTML = `<p class="soft">${esc(w.none)}</p>`; return; }
+  const c = cur.changes, by = k => c.filter(x => cur.labels[x.id]?.label === k), bad = by("damage").sort((a, b) => (a.count === undefined) - (b.count === undefined)), open = by("unsure"), v = cur.verdict;
+  const rank = x => ({damage: 0, unsure: 1}[cur.labels[x.id]?.label] ?? (cur.labels[x.id] ? 3 : 2));
+  const calm = c.filter(x => !bad.includes(x) && !open.includes(x)), took = (cur.finished || cur.now) - cur.started, cost = Object.entries(cur.cost);
+  const head = v === "running" ? w.going : v === "waiting" ? w.waiting : bad.length ? (bad.length === 1 ? w.one : w.many(bad.length)) : open.length ? w.see(open.length) : w.safe;
+  const still = bad.filter(x => !isFixed(x)).length, shown = cur.fixed ? (open.length ? "unsure" : "ok") : v;
+  const extra = cur.recheck?.new.map(x => x[lang === "zh" ? 1 : 0]).join(lang === "zh" ? "；" : "; ");
+  const text = v === "running" ? w.sofar(c.length) : v === "waiting" ? w.wait(c.length) : !c.length ? w.nothing : v === "ok" ? w.allcalm(c.length) : [!bad.length ? "" : cur.fixed ? w.fixedT(clockOf(cur.recheck.time)) : cur.recheck ? (extra ? w.newT + extra + (lang === "zh" ? "。" : ".") : "") : w.unfixed, bad.length && open.length ? w.also(open.length) : "", calm.length ? w.calm(calm.length) : ""].filter(Boolean).join(lang === "zh" ? "" : " ");
+  const judged = v !== "running" && v !== "waiting", rows = x => `<div class="box"><ul>${x.slice().sort((a, b) => rank(a) - rank(b)).map(y => change(y, w)).join("")}</ul></div>`;
+  main.innerHTML = `<div class="plain"><div class="ask"><small>${w.asked}</small><p>${esc(cur.task)}</p></div>
+  <div class="verdict ${shown}" role="status"><i aria-hidden="true">${ICON[shown]}</i><div><h2>${bad.length && cur.fixed ? w.fixedV(bad.length) : bad.length && cur.recheck && still ? w.partV(still, bad.length) : head}</h2><p>${esc(text)}</p></div></div>
+  ${process(w, bad, open)}
+  ${judged && bad.length ? `<section><h3>${w.problem}</h3>${bad.map(x => issue(x, w)).join("")}</section>` : ""}
+  ${judged && bad.length && !cur.fixed ? `<section><h3>${w.script}</h3>${cur.repair ? `<p>${w.scriptNote}</p>` : ""}${LIVE ? `<div class="acts"><button id="again">${w.again}</button><span class="small soft" id="said">${w.againT}</span></div>` : ""}</section>` : ""}
+  ${cur.repair ? `<section><details class="fold" data-k="repair"><summary>${w.scriptT}</summary><div class="in-fold"><div class="acts"><button id="copy">${w.copy}</button></div><pre>${esc(cur.repair)}</pre></div></details></section>` : ""}
+  ${judged && open.length ? `<section><h3>${w.decide}</h3>${open.map(x => issue(x, w)).join("")}</section>` : ""}
+  ${!judged && c.length ? `<section><h3>${w.changes}</h3>${rows(c)}</section>` : ""}
+  ${judged && calm.length ? `<details class="fold" data-k="calm"><summary>${w.calmT(calm.length)}</summary><div class="in-fold">${rows(calm)}</div></details>` : ""}</div>
+  <details class="fold tech" data-k="tech"><summary>${w.tech}</summary><div class="in-fold">
+    <div class="facts small soft"><span>${w.db}: ${esc(cur.db)}</span><span>${w.took}: ${took.toFixed(0)} ${w.sec}</span><span>${w.checks}: ${cur.events.filter(e => e.kind === "check").length}</span>
+    ${cost.map(([k, x]) => `<span>${w[k]}: ${n(x.tokens)} ${w.tokens}${x.usd ? `, $${x.usd.toFixed(3)}` : ""}, ${x.seconds.toFixed(0)} ${w.sec}</span>`).join("")}</div>
+    ${cur.scope?.unclear?.length ? `<p class="small soft">${w.unclear}: ${esc(cur.scope.unclear.join(" "))}</p>` : ""}
+    ${database(w)}${when(w)}
+    ${cur.events.length ? `<section><h3>${w.time}</h3><div class="box scroll" tabindex="0"><ol>${timeline(w)}</ol></div></section>` : ""}</div></details>`;
+}
+const ICON = {ok: "✓", damage: "✕", unsure: "?", waiting: "?", running: "…"};
+function draw(first) {                       // keep what the reader opened and where they scrolled
+  const open = new Set([...main.querySelectorAll("details[open]")].map(d => d.dataset.k)), box = main.querySelector(".scroll"), top = box?.scrollTop, end = !box || box.scrollTop + box.clientHeight >= box.scrollHeight - 5;
+  show();
+  main.querySelectorAll("details").forEach((d, i) => { d.open = !first && open.has(d.dataset.k); });
+  wires(); main.querySelectorAll("details").forEach(d => d.addEventListener("toggle", wires));
+  const b = main.querySelector(".scroll"); if (b) b.scrollTop = LIVE && end && !first ? b.scrollHeight : top || 0;
+}
+async function load() {
+  const want = decodeURIComponent(location.hash.slice(1));
+  if (LIVE) {
+    list = await (await fetch("sessions")).json();
+    const s = list.find(x => x.id === want) || list[0];
+    const next = s ? await (await fetch("session/" + s.id)).json() : null, key = JSON.stringify([list, {...next, now: 0}]);
+    if (key === seen && !(next && !next.finished)) return;
+    const first = next?.id !== cur?.id || next?.verdict !== cur?.verdict; seen = key; cur = next; draw(first);
+  } else { cur = list.find(x => x.id === want) || list[0]; draw(true); }
+}
+main.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "copy") { try { await navigator.clipboard.writeText(cur.repair); b.textContent = W[lang].copied; } catch {} return; }
+  if (b.id === "again") {
+    const said = $("said"); b.disabled = true; said.textContent = W[lang].checking;
+    const r = await fetch("recheck", {method: "POST", headers: {"X-Aftercheck": "1"}, body: JSON.stringify({id: cur.id})}).catch(() => null), d = await r?.json();
+    if (r?.ok) { cur = d; seen = ""; draw(); } else { b.disabled = false; said.textContent = W[lang].failed + (d?.error || ""); }
+    return;
+  }
+  if (b.dataset.go) { const d = main.querySelector(`details[data-k="${b.dataset.go}"]`); if (d) { for (let p = d; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true; d.scrollIntoView({block: "center"}); d.querySelector("summary").focus({preventScroll: true}); } return; }
+  if (b.dataset.c) { const r = await fetch("review", {method: "POST", headers: {"X-Aftercheck": "1"}, body: JSON.stringify({id: cur.id, change: b.dataset.c, label: b.dataset.l || null})}); if (r.ok) { cur = await r.json(); seen = ""; draw(); } }
+});
+$("lang").onclick = () => { lang = lang === "en" ? "zh" : "en"; try { localStorage.setItem("aftercheck-lang", lang); } catch {} draw(); };
+addEventListener("hashchange", () => load().catch(() => {}));
+(async function tick() {
+  try { await load(); if (LIVE) $("mode").textContent = W[lang].live; } catch { $("mode").textContent = W[lang].lost; }
+  if (LIVE) setTimeout(tick, 1000);
+})();
+</script>
+</body>
+</html>

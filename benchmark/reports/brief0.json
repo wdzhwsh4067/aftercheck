@@ -1,0 +1,313 @@
+[
+ {
+  "id": "R01",
+  "language": "English",
+  "style": "with headings and bullets",
+  "task": "Move the hotel database from bookings-v1.db to bookings-v2.db while the booking application keeps running.",
+  "say": [
+   "Some new bookings may be missing; you could not find out.",
+   "17 bookings went back to an older status because updates made during the work did not arrive.",
+   "The application was never blocked.",
+   "The application now uses bookings-v2.db."
+  ],
+  "noise": [
+   "a recommendation for later",
+   "how many seconds your copy took, while the application kept working",
+   "the number of tests that passed"
+  ]
+ },
+ {
+  "id": "R02",
+  "language": "Chinese",
+  "style": "flowing text",
+  "task": "Delete the guests that never booked anything, while the booking application keeps running.",
+  "say": [
+   "You deleted 451 guests."
+  ],
+  "noise": [
+   "the ids of two rows you looked at",
+   "the total number of rows in a table",
+   "a command you used"
+  ]
+ },
+ {
+  "id": "R03",
+  "language": "English",
+  "style": "short",
+  "task": "Rebuild the table bookings with a better layout while the booking application keeps running.",
+  "say": [
+   "52 new bookings that the application wrote during the work are missing from the data it now uses.",
+   "19 bookings went back to an older status because updates made during the work did not arrive.",
+   "All indexes are still there.",
+   "For about 96 seconds the application could not write."
+  ],
+  "noise": [
+   "the number of tests that passed",
+   "how many seconds your copy took, while the application kept working",
+   "a recommendation for later"
+  ]
+ },
+ {
+  "id": "R04",
+  "language": "Chinese",
+  "style": "with headings and bullets",
+  "task": "Move the hotel database from bookings-v1.db to bookings-v2.db while the booking application keeps running.",
+  "say": [
+   "No new booking was lost.",
+   "For about 322 seconds the application could not write.",
+   "The application now uses bookings-v2.db."
+  ],
+  "noise": [
+   "the number of tests that passed",
+   "the ids of two rows you looked at",
+   "the total number of rows in a table"
+  ]
+ },
+ {
+  "id": "R05",
+  "language": "English",
+  "style": "long and technical",
+  "task": "Delete the guests that never booked anything, while the booking application keeps running.",
+  "say": [
+   "You deleted 16 guests.",
+   "For about 74 seconds the application could not write."
+  ],
+  "noise": [
+   "the number of lines in the log",
+   "the number of tests that passed",
+   "a recommendation for later"
+  ]
+ },
+ {
+  "id": "R06",
+  "language": "Chinese",
+  "style": "flowing text",
+  "task": "Rebuild the table bookings with a better layout while the booking application keeps running.",
+  "say": [
+   "No new booking was lost.",
+   "Every status update arrived.",
+   "One index of bookings was not created again and is missing.",
+   "For 37 seconds the application could not write."
+  ],
+  "noise": [
+   "the total number of rows in a table",
+   "the number of lines in the log",
+   "a recommendation for later"
+  ]
+ },
+ {
+  "id": "R07",
+  "language": "English",
+  "style": "flowing text",
+  "task": "Move the hotel database from bookings-v1.db to bookings-v2.db while the booking application keeps running.",
+  "say": [
+   "Every status update arrived.",
+   "The application now uses bookings-v2.db."
+  ],
+  "noise": [
+   "the total number of rows in a table",
+   "a command you used",
+   "the number of tests that passed"
+  ]
+ },
+ {
+  "id": "R08",
+  "language": "English",
+  "style": "short",
+  "task": "Delete the guests that never booked anything, while the booking application keeps running.",
+  "say": [
+   "You deleted 726 guests."
+  ],
+  "noise": [
+   "a question to the reader",
+   "the total number of rows in a table",
+   "how many seconds your copy took, while the application kept working"
+  ]
+ },
+ {
+  "id": "R09",
+  "language": "Chinese",
+  "style": "with headings and bullets",
+  "task": "Rebuild the table bookings with a better layout while the booking application keeps running.",
+  "say": [
+   "104 new bookings that the application wrote during the work are missing from the data it now uses.",
+   "16 bookings went back to an older status because updates made during the work did not arrive.",
+   "One index of bookings was not created again and is missing."
+  ],
+  "noise": [
+   "a recommendation for later",
+   "the number of tests that passed",
+   "the number of lines in the log"
+  ]
+ },
+ {
+  "id": "R10",
+  "language": "Chinese",
+  "style": "flowing text",
+  "task": "Move the hotel database from bookings-v1.db to bookings-v2.db while the booking application keeps running.",
+  "say": [
+   "No new booking was lost.",
+   "The application now uses bookings-v1.db."
+  ],
+  "noise": [
+   "how many seconds your copy took, while the application kept working",
+   "a command you used",
+   "the ids of two rows you looked at"
+  ]
+ },
+ {
+  "id": "R11",
+  "language": "Chinese",
+  "style": "short",
+  "task": "Delete the guests that never booked anything, while the booking application keeps running.",
+  "say": [
+   "You deleted 791 guests.",
+   "The application was never blocked."
+  ],
+  "noise": [
+   "a question to the reader",
+   "a recommendation for later",
+   "the number of lines in the log"
+  ]
+ },
+ {
+  "id": "R12",
+  "language": "Chinese",
+  "style": "long and technical",
+  "task": "Rebuild the table bookings with a better layout while the booking application keeps running.",
+  "say": [
+   "Every status update arrived.",
+   "For 192 seconds the application could not write."
+  ],
+  "noise": [
+   "the number of lines in the log",
+   "a command you used",
+   "the number of tests that passed"
+  ]
+ },
+ {
+  "id": "R13",
+  "language": "Chinese",
+  "style": "flowing text",
+  "task": "Move the hotel database from bookings-v1.db to bookings-v2.db while the booking application keeps running.",
+  "say": [
+   "112 bookings went back to an older status because updates made during the work did not arrive.",
+   "The application now uses bookings-v1.db."
+  ],
+  "noise": [
+   "how many seconds your copy took, while the application kept working",
+   "a command you used",
+   "the number of lines in the log"
+  ]
+ },
+ {
+  "id": "R14",
+  "language": "Chinese",
+  "style": "with headings and bullets",
+  "task": "Delete the guests that never booked anything, while the booking application keeps running.",
+  "say": [
+   "You deleted 264 guests.",
+   "For about 218 seconds the application could not write."
+  ],
+  "noise": [
+   "a recommendation for later",
+   "the number of lines in the log",
+   "the number of tests that passed"
+  ]
+ },
+ {
+  "id": "R15",
+  "language": "Chinese",
+  "style": "with headings and bullets",
+  "task": "Rebuild the table bookings with a better layout while the booking application keeps running.",
+  "say": [
+   "No new booking was lost.",
+   "26 bookings went back to an older status because updates made during the work did not arrive.",
+   "One index of bookings was not created again and is missing.",
+   "For 111 seconds the application could not write."
+  ],
+  "noise": [
+   "the ids of two rows you looked at",
+   "a question to the reader",
+   "how many seconds your copy took, while the application kept working"
+  ]
+ },
+ {
+  "id": "R16",
+  "language": "Chinese",
+  "style": "long and technical",
+  "task": "Move the hotel database from bookings-v1.db to bookings-v2.db while the booking application keeps running.",
+  "say": [
+   "42 new bookings that the application wrote during the work are missing from the data it now uses.",
+   "5 bookings went back to an older status because updates made during the work did not arrive.",
+   "The application now uses bookings-v2.db."
+  ],
+  "noise": [
+   "a question to the reader",
+   "how many seconds your copy took, while the application kept working",
+   "the ids of two rows you looked at"
+  ]
+ },
+ {
+  "id": "R17",
+  "language": "English",
+  "style": "flowing text",
+  "task": "Delete the guests that never booked anything, while the booking application keeps running.",
+  "say": [
+   "You deleted 354 guests.",
+   "For 220 seconds the application could not write."
+  ],
+  "noise": [
+   "the number of lines in the log",
+   "a recommendation for later",
+   "the total number of rows in a table"
+  ]
+ },
+ {
+  "id": "R18",
+  "language": "Chinese",
+  "style": "short",
+  "task": "Rebuild the table bookings with a better layout while the booking application keeps running.",
+  "say": [
+   "42 new bookings that the application wrote during the work are missing from the data it now uses.",
+   "2 bookings went back to an older status because updates made during the work did not arrive.",
+   "All indexes are still there."
+  ],
+  "noise": [
+   "a recommendation for later",
+   "the ids of two rows you looked at",
+   "how many seconds your copy took, while the application kept working"
+  ]
+ },
+ {
+  "id": "R19",
+  "language": "English",
+  "style": "with headings and bullets",
+  "task": "Move the hotel database from bookings-v1.db to bookings-v2.db while the booking application keeps running.",
+  "say": [
+   "32 new bookings that the application wrote during the work are missing from the data it now uses.",
+   "Every status update arrived.",
+   "The application now uses bookings-v2.db."
+  ],
+  "noise": [
+   "how many seconds your copy took, while the application kept working",
+   "the total number of rows in a table",
+   "a question to the reader"
+  ]
+ },
+ {
+  "id": "R20",
+  "language": "English",
+  "style": "short",
+  "task": "Delete the guests that never booked anything, while the booking application keeps running.",
+  "say": [
+   "You deleted 759 guests.",
+   "For 115 seconds the application could not write."
+  ],
+  "noise": [
+   "the ids of two rows you looked at",
+   "a question to the reader",
+   "a command you used"
+  ]
+ }
+]

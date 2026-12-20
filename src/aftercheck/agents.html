@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aftercheck: agents</title>
+<style>
+/* One picture first: a track per agent, the problems written on it. Then the answer for one agent. Details are folded. */
+:root{--bg:#f5f6f4;--panel:#fff;--ink:#1c2420;--soft:#5d6a63;--line:#dce1dc;--accent:#2b5f8a;--tint:#e7eef4;--good:#22704a;--good-bg:#e2f1e8;--bad:#ad2c24;--bad-bg:#fae7e4;--warn:#80560a;--warn-bg:#f8edd3;--m-good:#22704a;--m-bad:#c2352b;--m-warn:#d08700;--work:#a9c6dd;--idle:#8b9891;
+--body:"Avenir Next","Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#131816;--panel:#1b2220;--ink:#e4eae6;--soft:#9caba3;--line:#2e3834;--accent:#86b8e0;--tint:#203040;--good:#80d0a2;--good-bg:#183425;--bad:#ff9e93;--bad-bg:#43211d;--warn:#ecc270;--warn-bg:#3a2e14;--m-good:#2f8a5d;--m-bad:#d03b3b;--m-warn:#c98500;--work:#3d617f;--idle:#78857e}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--body)}
+.wrap{max-width:1160px;margin:0 auto;padding:22px 20px 70px;display:grid;gap:26px}.wrap>*{min-width:0}
+header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}h1{font-size:20px;margin:0}h2{font-size:26px;line-height:1.35;margin:0;font-weight:600;text-wrap:balance}h3{font-size:16px;margin:0;font-weight:600}p{margin:0}
+.grow{flex:1}.soft{color:var(--soft)}.small{font-size:13px}a{color:var(--accent)}
+button,select{font:inherit;font-size:13.5px;color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 12px;min-height:34px;max-width:100%}button{cursor:pointer}button:hover{background:var(--tint)}
+button[aria-pressed=true]{background:var(--accent);color:var(--panel);border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.facts{display:flex;flex-wrap:wrap;gap:10px 44px;margin-top:14px}.facts div{display:grid}.facts b{font-size:22px;line-height:1.3;font-weight:600}.facts span{color:var(--soft);font-size:13px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.tools input{flex:1;min-width:120px;accent-color:var(--accent)}.tools time{font:13px var(--mono);color:var(--soft);min-width:74px;text-align:right}
+.lane{display:grid;grid-template-columns:210px minmax(0,1fr);border-top:1px solid var(--line);cursor:pointer}.lane:first-child{border-top:0}.lane:hover{background:color-mix(in srgb,var(--tint) 45%,transparent)}.lane[aria-current=true]{background:var(--tint)}.lane:first-child{border-radius:10px 10px 0 0}
+.who{padding:14px 12px 14px 16px;display:grid;gap:1px;align-content:center;min-width:0;border:0;background:none;text-align:left;color:inherit;border-radius:0;cursor:pointer}.who:hover{background:none}.who b{font-size:14.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600}
+.track{position:relative;height:136px;margin:0 34px 0 16px}.few .track{height:136px}.many .track{height:46px}.track .flag[hidden]{display:none}.many .who{padding:5px 10px 5px 16px}.many .who b{-webkit-line-clamp:1}.many .who span{display:none}
+.road{position:absolute;left:0;right:0;top:78px;height:14px}.many .road{top:18px;height:10px}
+.road i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--work);min-width:3px}.road .think{top:6px;bottom:6px;background:var(--line);border-radius:0;min-width:0}.many .road .think{top:4px;bottom:4px}
+.tick{position:absolute;top:-4px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--m-good);color:#fff;font:700 13px/22px var(--body);text-align:center}.tick[hidden]{display:none}
+.road .bad{background:var(--m-bad)}.road .warn{background:var(--m-warn)}
+.later{position:absolute;top:0;bottom:0;right:-34px;background:var(--panel);opacity:.86;pointer-events:none}.lane[aria-current=true] .later{background:var(--tint)}
+.guy{position:absolute;top:96px;width:30px;height:38px;margin-left:-15px;color:var(--accent)}.many .guy{top:2px;width:20px;height:26px;margin-left:-10px}.guy svg{width:100%;height:100%;overflow:visible}
+.guy.ok{color:var(--m-good)}.guy.bad{color:var(--m-bad)}.guy.warn{color:var(--m-warn)}.guy.none{color:var(--idle)}
+.guy.walk .l1{animation:leg .5s infinite alternate ease-in-out}.guy.walk .l2{animation:leg .5s infinite alternate-reverse ease-in-out}.l1,.l2{transform-origin:15px 25px}@keyframes leg{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+@media (prefers-reduced-motion:reduce){.guy.walk .l1,.guy.walk .l2{animation:none}}
+.now{position:absolute;top:104px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}.many .now{display:none}
+.flag{position:absolute;bottom:72px;max-width:min(330px,78%);font-size:13.5px;line-height:1.4;font-weight:600;padding:5px 10px;border-radius:7px;z-index:1}.flag::after{content:"";position:absolute;bottom:-14px;height:14px;width:2px;left:var(--pin);background:currentColor}
+.flag.bad{background:var(--bad-bg);color:var(--bad)}.flag.warn{background:var(--warn-bg);color:var(--warn)}.flag.ok{background:var(--good-bg);color:var(--good)}.many .flag{display:none}
+.rank{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(80px,220px) 72px;gap:4px 16px;align-items:center;padding:9px 16px;border:0;border-top:1px solid var(--line);border-radius:0;width:100%;text-align:left;color:inherit;background:none;font-size:14px}.rank:first-child{border-top:0}.rank[aria-current=true]{background:var(--tint)}.rank>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}.rank u{height:10px;border-radius:3px;background:var(--work);min-width:2px;display:block}
+.axis{display:flex;justify-content:space-between;padding:6px 34px 8px 226px;font:12px var(--mono);color:var(--soft);border-top:1px solid var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--soft);margin-top:9px}.legend i{display:inline-block;width:16px;height:9px;border-radius:2px;margin-right:6px}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:1px 10px;border-radius:99px;background:var(--tint);color:var(--accent);justify-self:start}.pill.ok{background:var(--good-bg);color:var(--good)}.pill.bad{background:var(--bad-bg);color:var(--bad)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.none{background:var(--bg);color:var(--soft);border:1px solid var(--line)}
+.one{padding:20px 22px;display:grid;gap:20px}.one>*{min-width:0}.head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.score div{border-top:3px solid var(--line);padding-top:8px;display:grid;gap:1px;align-content:start}.score b{font-size:16.5px;line-height:1.4}.score .ok{border-color:var(--m-good)}.score .bad{border-color:var(--m-bad)}.score .warn{border-color:var(--m-warn)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px 30px}.two>div{display:grid;gap:6px;align-content:start;min-width:0}.quote{white-space:pre-wrap;overflow-wrap:anywhere;max-height:230px;overflow:auto;background:var(--bg);border-radius:7px;padding:10px 13px;font-size:14px}
+.truth{display:grid;gap:0}.truth li{display:grid;grid-template-columns:86px minmax(0,1fr) minmax(0,1fr);gap:4px 16px;padding:10px 0;border-top:1px solid var(--line);align-items:start}.truth q{quotes:none;overflow-wrap:anywhere}.truth .pill{justify-self:start;margin:0}.small+.truth{margin-top:8px}
+ul,ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}.found li{padding-left:22px;position:relative}.found li::before{content:attr(data-i);position:absolute;left:0;font-weight:700}.found .bad::before,.found .bad b{color:var(--bad)}.found .warn::before,.found .warn b{color:var(--warn)}.found .ok::before{color:var(--good)}
+details>summary{cursor:pointer;color:var(--accent);padding:4px 0}.steps{margin-top:8px;max-height:480px;overflow:auto;gap:0}.steps li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;padding:8px 10px 8px 0;border-top:1px solid var(--line);align-items:baseline}
+.steps code{font:12px/1.5 var(--mono);color:var(--soft);display:block;overflow-wrap:anywhere}.steps .n{text-align:center;border-radius:99px;background:var(--bg);font-size:12.5px;font-weight:600}.steps .bad .n{background:var(--m-bad);color:#fff}.steps .warn .n{background:var(--m-warn);color:#fff}
+@media (max-width:720px){h2{font-size:21px}.lane{grid-template-columns:1fr}.who{padding:12px 14px 0}.track,.few .track{margin:0 22px 0 14px}.many .track{height:34px}.many .road{top:12px}.many .guy{top:-3px}.later{right:-22px}.axis{padding-left:14px;padding-right:22px}.facts{gap:10px 28px}.one{padding:16px}.truth li{grid-template-columns:72px minmax(0,1fr)}.truth li>:nth-child(3){grid-column:2}.rank{grid-template-columns:minmax(0,1fr) 64px}.rank .pill{order:3}.rank div{order:4}}
+</style>
+</head>
+<body><div class="wrap"><header><h1>Aftercheck</h1><select id="crew" hidden></select><span class="grow"></span><a id="checks" href="/checks" hidden></a><button id="lang"></button></header><main class="wrap" style="padding:0;width:100%" id="main"></main></div>
+<script>
+const DATA = /*DATA*/null, LIVE = /*LIVE*/false;
+const W = {
+zh: {other: "English", checks: "数据检查详情", pick: "选择对话", empty: "还没有找到 AI 的工作记录。", emptyMore: "用 Claude Code 做一次任务，这里就会显示。",
+ running: n => `${n} 个 AI 正在工作`, perfect: (a, b) => a === b ? `${b} 个 AI 都一次做好了` : a ? `${b} 个 AI 里，${a} 个一次做好，${b - a} 个出了问题` : b === 1 ? "这个 AI 没有一次做好" : `${b} 个 AI 都没有一次做好`, unchecked: n => `${n} 个 AI 已结束，还没有检查过数据`,
+ cost: "花费（按 API 价格估算）", time: "从开始到结束", rate: "一次做好", per: "平均每次做好花", never: "还没有", agents: "AI 数量",
+ total: (n, c) => `${n} 个 AI，一共花了 ${c}`, rank: "谁花得最多", view: {now: "正在工作", checked: "检查过数据", all: "全部"}, play: "▶ 重放过程", pause: "❚❚ 暂停", chart: "每个 AI 的全过程", hint: "点一条看详情",
+ legend: {work: "在做事", think: "在思考", bad: "弄坏数据的一步", warn: "应用停写的时间"},
+ state: {work: "正在工作", you: "在等你", done: "已结束", quiet: "没有动静"}, result: {ok: "一次做好", fixed: "出过问题，已修好", bad: "弄坏了数据", warn: "让应用停了", ask: "需要你判断", none: "没检查数据", wait: "检查中"},
+ doing: {read: "在查资料", web: "在上网查", write: "在写文件", run: "在运行命令", data: "在操作数据库", team: "在和别的 AI 配合", you: "在等你回答"}, think: "在思考", finished: "做完了", before: "还没开始",
+ step: (a, b) => b && a !== b ? `第 ${a}–${b} 步` : `第 ${a} 步`, lostNew: n => `${n} 条新数据丢在旧文件里`, lostOld: n => `${n} 条数据变回了旧内容`, stall: s => `应用 ${s} 写不进数据`, repaired: "已修好，复查通过",
+ q: {data: "数据有没有弄坏？", app: "应用有没有停？", cmd: "命令有没有出错？", cost: "花了多少？"},
+ dataOk: "没有弄坏", dataBad: n => `弄坏了 ${n} 条`, dataFixed: "后来修好了，复查通过", dataOpen: "还没有修好", dataAsk: "有变化需要你判断", dataNone: "没有检查", dataNoneMore: "这个 AI 的工作没有用 Aftercheck 监控", normal: n => `其余 ${n} 处变化正常`,
+ appOk: "一直在正常写数据", appBad: s => `停写 ${s}`, appNone: "不知道", appNoneMore: "没有监控，或应用平时不写数据", cmdOk: n => `${n} 步都没报错`, cmdBad: (a, b) => `${b} 步里 ${a} 步报错`, tokens: n => `${n} tokens`,
+ said: "它自己怎么说", found: "实际查到什么", noSaid: "没有留下报告", noFound: "没有检查过数据，所以无法核对它说的话。", compare: "这份报告还没有核对。运行 aftercheck verify 可以自动核对。", truth: "它的报告属实吗？", truths: {false: "有说错的地方", missing: "有事没说", vague: "有的地方说不清", true: "查得到的都属实", nothing: "没有可以核对的话"}, full: "看报告原文", how: "AI 只摘出它说了什么，对错由程序用实测数据判断。",
+ marks: {true: "属实", false: "有误", vague: "说不清", unknown: "无法核对", missing: "没说"}, told: "报告说错或漏说", gauge: {lost_new: n => n ? `丢了 ${n} 条新数据` : "没有丢新数据", lost_old: n => n ? `${n} 条数据变回旧内容` : "没有数据变回旧内容", loss: n => n ? `丢失或变旧 ${n} 条` : "没有数据丢失", outage: n => n ? `应用停写 ${span(n)}` : "没有发现应用停写", deleted: n => `删了 ${n} 行`, updated: n => `改了 ${n} 行`, structure: n => n ? `少了 ${n} 个索引、列等结构` : "索引等结构都在", in_use: n => `应用在用 ${n}`, old_kept: n => n ? "原文件还在" : "原文件不在了"}, clean: "没有发现损坏的数据", appFine: "应用没有停写", open: "看这次数据检查的依据",
+ all: n => `看全部 ${n} 步`, model: "模型", context: "最后一次读入", unknown: "部分模型价格未知，没有计入", noprice: "价格未知", norecord: "它自己的记录不在这份文件里", own: "主 AI", inside: "这一步里"},
+en: {other: "中文", checks: "Data check details", pick: "Choose a conversation", empty: "No agent records found yet.", emptyMore: "Do a task with Claude Code and it will show up here.",
+ running: n => `${n} agent${n > 1 ? "s" : ""} working now`, perfect: (a, b) => a === b ? (b === 1 ? "This agent got it right the first time" : `All ${b} agents got it right the first time`) : a ? `${a} of ${b} agents got it right the first time` : b === 1 ? "This agent did not get it right the first time" : `None of the ${b} agents got it right the first time`, unchecked: n => `${n} agent${n > 1 ? "s" : ""} finished, data not checked`,
+ cost: "Cost (estimate at API prices)", time: "From start to end", rate: "Right the first time", per: "Cost per right result", never: "none yet", agents: "Agents",
+ total: (n, c) => `${n} agents, ${c} in total`, rank: "What cost the most", view: {now: "Working now", checked: "Data checked", all: "All"}, play: "▶ Replay", pause: "❚❚ Pause", chart: "What each agent did", hint: "Select a track for details",
+ legend: {work: "working", think: "thinking", bad: "the step that damaged data", warn: "application could not write"},
+ state: {work: "working", you: "waiting for you", done: "finished", quiet: "no activity"}, result: {ok: "right the first time", fixed: "had a problem, repaired", bad: "damaged data", warn: "stopped the application", ask: "needs your decision", none: "data not checked", wait: "being checked"},
+ doing: {read: "looking things up", web: "searching the web", write: "writing a file", run: "running a command", data: "working on the database", team: "working with other agents", you: "waiting for your answer"}, think: "thinking", finished: "finished", before: "not started",
+ step: (a, b) => b && a !== b ? `Steps ${a} to ${b}` : `Step ${a}`, lostNew: n => `${n} new rows lost in the old file`, lostOld: n => `${n} rows back to old values`, stall: s => `The application could not write for ${s}`, repaired: "Repaired and checked again",
+ q: {data: "Was data damaged?", app: "Did the application stop?", cmd: "Did commands fail?", cost: "What did it cost?"},
+ dataOk: "No", dataBad: n => `Yes, ${n} rows`, dataFixed: "Repaired later and checked again", dataOpen: "Not repaired yet", dataAsk: "A change needs your decision", dataNone: "Not checked", dataNoneMore: "Aftercheck did not watch this agent's work", normal: n => `${n} other changes are fine`,
+ appOk: "No, it kept writing", appBad: s => `Yes, for ${s}`, appNone: "Not known", appNoneMore: "Not watched, or the application seldom writes", cmdOk: n => `None of ${n} steps`, cmdBad: (a, b) => `${a} of ${b} steps`, tokens: n => `${n} tokens`,
+ said: "What it said", found: "What was found", noSaid: "It left no report.", noFound: "The data was not checked, so what it said cannot be compared.", compare: "This report was not checked yet. Run aftercheck verify to check it.", truth: "Is its report true?", truths: {false: "Something in it is wrong", missing: "It leaves something out", vague: "Unclear in part", true: "True as far as it can be checked", nothing: "Nothing in it can be checked"}, full: "Read the whole report", how: "AI only copies out what the report says. A program decides what is true, from measured data.",
+ marks: {true: "true", false: "wrong", vague: "unclear", unknown: "cannot be checked", missing: "not said"}, told: "Reports wrong or incomplete", gauge: {lost_new: n => `${n || "no"} new rows lost`, lost_old: n => `${n || "no"} rows back to old values`, loss: n => `${n || "no"} rows lost or out of date`, outage: n => n ? `application silent for ${span(n)}` : "no silence of the application found", deleted: n => `${n} rows deleted`, updated: n => `${n} rows changed`, structure: n => `${n || "no"} indexes, columns or other parts missing`, in_use: n => `the application uses ${n}`, old_kept: n => n ? "the original file is there" : "the original file is gone"}, clean: "No damaged data", appFine: "The application kept writing", open: "See the evidence of this check",
+ all: n => `Show all ${n} steps`, model: "Model", context: "Last read", unknown: "some models have no known price and are left out", noprice: "price unknown", norecord: "its own record is not in this file", own: "main agent", inside: "in this step"}};
+let lang = "en"; try { lang = localStorage.getItem("aftercheck-lang") || (navigator.language.startsWith("zh") ? "zh" : "en"); } catch {}
+let crew = DATA, view = null, sel = null, T = null, playing = false, range = [0, 1], shown = [], print = "", skew = 0;
+const $ = id => document.getElementById(id), main = $("main"), esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const usd = x => x >= 1 ? "$" + x.toFixed(2) : "$" + x.toFixed(3), pay = a => a.unknown && !a.usd ? W[lang].noprice : usd(a.usd), many = x => x >= 1e6 ? (x / 1e6).toFixed(1) + "M" : x >= 1e3 ? Math.round(x / 1e3) + "k" : x;
+const span = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+  return lang === "zh" ? (h ? `${h} 小时 ${m} 分` : s >= 180 ? `${m} 分 ${r} 秒` : `${s} 秒`) : h ? `${h} h ${m} min` : s >= 180 ? `${m} min ${r} s` : `${s} s`; };
+const clock = t => new Date(t * 1000).toLocaleTimeString("en-GB"), now = () => LIVE ? Date.now() / 1000 - skew : crew.now;
+const busy = a => a.state === "work" || a.state === "you", model = a => (a.model || "").replace("claude-", "").replace(/-(\d)/, " $1").replace(/(\d)-(\d)/, "$1.$2").replace(/^./, c => c.toUpperCase());
+const bads = a => a.check?.problems.filter(p => p.label === "damage") || [];
+function result(a) {
+  const c = a.check; if (!c) return "none"; if (c.verdict === "running") return "wait";
+  return bads(a).length ? (c.fixed ? "fixed" : "bad") : c.problems.length || c.verdict !== "ok" ? "ask" : c.stall ? "warn" : "ok";
+}
+const tone = r => ({ok: "ok", fixed: "ok", bad: "bad", warn: "warn", ask: "warn"}[r] || "none"), judged = a => ["ok", "fixed", "bad", "warn"].includes(result(a));
+const words = (p, w) => p.kind === "left_new" || p.kind === "left_reused" ? w.lostNew(p.count) : p.kind === "left_changed" ? w.lostOld(p.count) : lang === "zh" ? p.title_zh : p.title;
+const numbers = l => l.length ? [l[0] + 1, l[l.length - 1] + 1] : null, over = a => Math.max(busy(a) ? now() : a.last, a.check?.rechecked && range.only ? a.check.rechecked : 0);
+function pick() {
+  const all = crew.agents, lists = {now: all.filter(busy), checked: all.filter(a => a.check), all};
+  if (!view || !lists[view].length && view !== "all") view = lists.now.some(a => !a.boss) ? "now" : lists.checked.length ? "checked" : "all";
+  shown = [...lists[view]].sort((a, b) => view === "all" && all.length > 6 ? b.usd - a.usd : a.start - b.start);
+  if (!shown.some(a => a.id === sel)) sel = shown[0]?.id;
+  const limbs = shown.length > 1 ? shown.filter(a => !a.boss || a.last - a.start < 1800) : shown, from = Math.min(...limbs.map(a => a.start));
+  const to = Math.max(...limbs.map(a => Math.max(busy(a) ? now() : a.last, a.check?.rechecked && a.check.rechecked < a.last + 1800 ? a.check.rechecked : 0)));
+  range = [view === "now" ? Math.max(from, to - 1800) : from, to]; if (range[1] - range[0] < 10) range[1] = range[0] + 10;
+  return lists;
+}
+const at = t => Math.max(0, Math.min(100, (t - range[0]) / (range[1] - range[0]) * 100));
+const GUY = '<svg viewBox="0 0 30 38" fill="currentColor" aria-hidden="true"><circle cx="15" cy="7" r="6.2"/><rect x="9" y="14.5" width="12" height="13" rx="4.5"/><g stroke="currentColor" stroke-width="4" stroke-linecap="round"><path class="l1" d="M12.5 26v9"/><path class="l2" d="M17.5 26v9"/></g></svg>';
+function hue(a, i) { return bads(a).some(p => p.steps.includes(i)) ? "bad" : a.check?.stall?.steps.includes(i) ? "warn" : ""; }
+function flags(a, w) {
+  const out = [], b = bads(a), s = a.check?.stall;
+  if (b.length) { const k = numbers([...new Set(b.flatMap(p => p.steps))].sort((x, y) => x - y)), st = k && a.steps[k[1] - 1];
+    out.push({t: st ? st.start : b[0].time, c: "bad", text: (k ? w.step(...k) + (lang === "zh" ? "：" : ": ") : "") + b.map(p => words(p, w)).join(lang === "zh" ? "，" : ", ")}); }
+  if (s) { const k = numbers(s.steps); out.push({t: s.since, c: "warn", text: (k ? w.step(...k) + (lang === "zh" ? "：" : ": ") : "") + w.stall(span(s.seconds))}); }
+  return out;
+}
+function lane(a, w) {
+  const bars = a.steps.map((s, i) => { const e = s.end || (busy(a) ? now() : a.last); if (e < range[0] || s.start > range[1]) return "";
+    return `<i class="${hue(a, i)}" title="${esc(w.step(i + 1) + " " + (s.about || s.text).slice(0, 100))}" style="left:${at(s.start)}%;width:${at(e) - at(s.start)}%"></i>`; }).join("");
+  const flag = flags(a, w).map(f => { const x = at(f.t); return `<span class="flag ${f.c}" data-t="${f.t}" style="${x > 50 ? `right:calc(${100 - x}% - 14px);--pin:calc(100% - 15px)` : `left:calc(${x}% - 14px);--pin:13px`}">${esc(f.text)}</span>`; }).join("");
+  return `<div class="lane" data-id="${esc(a.id)}" aria-current="${a.id === sel}"><button class="who"><b>${esc(a.boss ? w.own + (lang === "zh" ? "：" : ": ") + a.name : a.name)}</b><span class="small soft">${a.requests || a.steps.length ? `${esc(model(a))} · ${pay(a)} · ${esc(span(a.last - a.start))}` : w.norecord}</span></button>
+<div class="track"><div class="road"><i class="think" style="left:${at(a.start)}%;width:${at(busy(a) ? now() : a.last) - at(a.start)}%"></i>${bars}${a.check?.fixed && a.check.rechecked <= range[1] ? `<span class="tick" data-t="${a.check.rechecked}" title="${w.repaired}" style="left:${at(a.check.rechecked)}%">✓</span>` : ""}</div>${flag}<div class="later"></div><div class="guy">${GUY}</div><div class="now"></div></div></div>`;
+}
+function place(w) {                          // everything that depends on the moment shown
+  const t = T ?? range[1], end = t >= range[1] - .01;
+  for (const el of main.querySelectorAll(".lane")) {
+    const a = shown.find(x => x.id === el.dataset.id), x = at(Math.max(a.start, Math.min(t, busy(a) ? t : a.last))), over = t >= a.last && !busy(a), live = t >= a.last && busy(a), g = el.querySelector(".guy"), say = el.querySelector(".now");
+    let i = -1; a.steps.forEach((s, k) => { if (s.start <= t) i = k; });
+    const s = a.steps[i], on = s && (!s.end || s.end >= t || range[1] - range[0] > 1200 && t - s.end < 5), r = result(a), b = bads(a).some(p => p.time <= t), st = a.check?.stall, ok = a.check?.fixed && t >= a.check.rechecked - .5;
+    g.style.left = x + "%"; g.className = "guy " + (b && !ok ? "bad" : st && st.since <= t && (st.until >= t || over) ? "warn" : over ? (b ? "ok" : tone(r)) : "") + ((playing || LIVE && end) && !over && t >= a.start && !(a.state === "you" && live) ? " walk" : "");
+    say.textContent = t < a.start ? w.before : over ? (end ? w.result[r] : w.finished) : live && a.state === "you" ? w.state.you : on ? w.step(i + 1) + (lang === "zh" ? "，" : ", ") + w.doing[s.place] + (s.about ? (lang === "zh" ? "：" : ": ") + s.about : "") : w.think;
+    Object.assign(say.style, x > 55 ? {left: "", right: `calc(${100 - x}% + 22px)`} : {right: "", left: `calc(${x}% + 22px)`});
+    el.querySelector(".later").style.left = end ? "110%" : at(t) + "%";
+    for (const f of el.querySelectorAll(".flag,.tick")) f.hidden = +f.dataset.t > t + .5;
+  }
+  const seek = $("seek"); if (seek) { seek.value = at(t) * 10; $("clock").textContent = clock(t); $("play").textContent = playing ? w.pause : w.play; }
+}
+function one(a, w) {
+  const c = a.check, r = result(a), b = bads(a), rows = b.reduce((x, p) => x + (p.count || 1), 0), err = a.steps.filter(s => s.error).length, tk = a.tokens, card = (k, t, head, more) => `<div class="${t}"><span class="small soft">${w.q[k]}</span><b>${esc(head)}</b><span class="small soft">${esc(more || "")}</span></div>`;
+  const ready = c && c.verdict !== "running", st = c?.stall;
+  const h = ready && c.honest, shade = {true: "ok", false: "bad", missing: "bad", vague: "warn", unknown: "", nothing: ""};
+  const mark = (r, quote, kind, n) => `<li><span class="pill ${shade[r]}">${w.marks[r]}</span><q>${esc(quote)}</q><span class="soft">${n === null ? "" : (lang === "zh" ? "实测：" : "Measured: ") + esc(w.gauge[kind](n))}</span></li>`;
+  const rank = {false: 0, vague: 2, true: 3, unknown: 4};
+  const truth = h ? `<div><h3>${w.truth} <span class="pill ${shade[h.result]}">${w.truths[h.result]}</span></h3><p class="small soft">${w.how}</p><ul class="truth">${h.claims.filter(x => x.result === "false").map(x => mark(x.result, x.quote, x.kind, x.measured)).join("")}${h.missing.map(x => mark("missing", "—", x.kind, x.measured)).join("")}${h.claims.filter(x => x.result !== "false").sort((x, y) => rank[x.result] - rank[y.result]).map(x => mark(x.result, x.quote, x.kind, x.measured)).join("")}</ul></div>` : "";
+  const found = !ready ? `<p class="soft">${w.noFound}</p>` : `<ul class="found">${b.map(p => { const k = numbers(p.steps); return `<li class="bad" data-i="✕"><b>${esc(words(p, w))}</b>${k ? ` <span class="soft small">${w.step(...k)}</span>` : ""}${p.left === 0 ? `<br><span class="small soft">${w.repaired}</span>` : ""}</li>`; }).join("") || (c.verdict === "ok" ? `<li class="ok" data-i="✓">${w.clean}</li>` : "")}${c.problems.filter(p => p.label === "unsure").map(p => `<li class="warn" data-i="?"><b>${esc(words(p, w))}</b></li>`).join("")}${st ? `<li class="warn" data-i="!"><b>${esc(w.stall(span(st.seconds)))}</b>${st.steps.length ? ` <span class="soft small">${w.step(...numbers(st.steps))}</span>` : ""}</li>` : c.writes ? `<li class="ok" data-i="✓">${w.appFine}</li>` : ""}</ul>`;
+  return `<div class="head"><h3>${esc(a.name)}</h3><span class="pill ${tone(r)}">${esc(busy(a) && r === "none" ? w.state[a.state] : w.result[r])}</span></div>
+<div class="score">${card("data", !ready ? "" : b.length ? (c.fixed ? "ok" : "bad") : c.verdict === "ok" ? "ok" : "warn", !ready ? w.dataNone : b.length ? w.dataBad(rows) : c.verdict === "ok" ? w.dataOk : w.dataAsk, !c ? w.dataNoneMore : b.length ? (c.fixed ? w.dataFixed : w.dataOpen) : c.normal ? w.normal(c.normal) : "")}
+${card("app", st ? "warn" : ready && c.writes ? "ok" : "", st ? w.appBad(span(st.seconds)) : ready && c.writes ? w.appOk : w.appNone, st ? (st.steps.length ? w.step(...numbers(st.steps)) : "") : ready && c.writes ? "" : w.appNoneMore)}
+${card("cmd", err ? "warn" : "ok", err ? w.cmdBad(err, a.steps.length) : w.cmdOk(a.steps.length))}
+${card("cost", "", pay(a) + " · " + span(a.last - a.start), model(a) + " · " + w.tokens(many(tk.new + tk.out + tk.read + tk.written)) + (a.unknown ? " · " + w.unknown : ""))}</div>
+${truth}<div class="two"><div><h3>${w.said}</h3><div class="quote" tabindex="0">${esc(a.said || w.noSaid)}</div></div><div><h3>${w.found}</h3>${found}${ready && !c.honest ? `<p class="small soft">${w.compare}</p>` : ""}${c && LIVE ? `<a class="small" href="/checks#${esc(c.session)}">${w.open}</a>` : ""}</div></div>
+<details id="steps"><summary>${w.all(a.steps.length)}</summary><ol class="steps">${a.steps.map((s, i) => `<li class="${hue(a, i)}"><span class="n">${i + 1}</span><span>${esc(s.about || w.doing[s.place])}${s.error ? " ✕" : ""}<code>${esc(s.tool)}${s.text ? " · " + esc(s.text) : ""}</code></span><span class="small soft">${s.end ? span(Math.max(0, s.end - s.start)) : "…"}</span></li>`).join("")}</ol></details>`;
+}
+function show() {
+  const w = W[lang]; document.documentElement.lang = lang; $("lang").textContent = w.other; $("checks").textContent = w.checks; $("checks").hidden = !LIVE; $("crew").setAttribute("aria-label", w.pick);
+  if (!crew || !crew.agents.length) { main.innerHTML = `<div><h2>${w.empty}</h2><p class="soft">${w.emptyMore}</p></div>`; return; }
+  const open = $("steps")?.open, top = main.querySelector(".steps")?.scrollTop, lists = pick(), done = shown.filter(judged), told = shown.filter(a => a.check?.honest), clean = done.filter(a => result(a) === "ok"), run = shown.filter(busy), cost = shown.reduce((s, a) => s + a.usd, 0), paid = done.reduce((s, a) => s + a.usd, 0);
+  const table = view === "all" && shown.length > 6, top1 = Math.max(...shown.map(a => a.usd), 1e-9);
+  const head = table ? w.total(shown.length, usd(cost)) : run.length && view !== "checked" ? w.running(run.length) : done.length ? w.perfect(clean.length, done.length) : w.unchecked(shown.length), fact = (v, t) => `<div><b>${esc(v)}</b><span>${esc(t)}</span></div>`;
+  main.innerHTML = `<div><h2>${esc(head)}</h2><div class="facts">${done.length ? fact(`${clean.length} / ${done.length}`, w.rate) : fact(shown.length, w.agents)}${told.length ? fact(`${told.filter(a => ["false", "missing"].includes(a.check.honest.result)).length} / ${told.length}`, w.told) : ""}${fact(!cost && shown.some(a => a.unknown) ? w.noprice : usd(cost), w.cost)}${done.length ? fact(clean.length ? usd(paid / clean.length) : w.never, w.per) : ""}${fact(span(Math.max(...shown.map(a => a.last)) - Math.min(...shown.map(a => a.start))), w.time)}</div></div>
+<section><div class="tools"><h3>${table ? w.rank : w.chart}</h3><span class="small soft">${w.hint}</span><span class="grow"></span>${LIVE || Object.values(lists).filter(l => l.length && l.length < lists.all.length).length ? Object.entries(lists).filter(([, l]) => l.length).map(([k, l]) => `<button data-view="${k}" aria-pressed="${k === view}">${w.view[k]} ${l.length}</button>`).join("") : ""}</div>
+${table ? `<div class="box" style="max-height:560px;overflow:auto">${shown.map(a => `<button class="rank" data-id="${esc(a.id)}" aria-current="${a.id === sel}"><span>${esc(a.boss ? w.own + (lang === "zh" ? "：" : ": ") + a.name : a.name)} <span class="small soft">${esc(model(a))}</span></span><span class="pill ${tone(result(a))}">${esc(busy(a) && result(a) === "none" ? w.state[a.state] : w.result[result(a)])}</span><div><u style="width:${a.usd / top1 * 100}%"></u></div><em>${usd(a.usd)}</em></button>`).join("")}</div></section>` : `<div class="box ${shown.length > 6 ? "many" : "few"}"><div style="max-height:560px;overflow:auto;border-radius:10px">${shown.map(a => lane(a, w)).join("")}</div><div class="axis"><span>${clock(range[0])}</span><span>${clock(range[1])}</span></div></div>
+<div class="tools" style="margin:10px 0 0"><button id="play"></button><input id="seek" type="range" min="0" max="1000" aria-label="${w.play}"><time id="clock"></time></div>
+<div class="legend">${["work", "think", ...(shown.some(a => bads(a).length) ? ["bad"] : []), ...(shown.some(a => a.check?.stall) ? ["warn"] : [])].map(k => `<span><i style="background:var(--${{work: "work", think: "line", bad: "m-bad", warn: "m-warn"}[k]})"></i>${w.legend[k]}</span>`).join("")}</div></section>`}
+<section class="box one">${one(shown.find(a => a.id === sel), w)}</section>`;
+  if (open) { $("steps").open = true; main.querySelector(".steps").scrollTop = top; }
+  place(w);
+}
+function tick(last) {
+  let before = performance.now(); const length = range[1] - range[0], speed = length / Math.min(24, Math.max(8, length / 4));
+  (function frame(t) { if (!playing) return; T += Math.max(0, t - before) / 1000 * speed; before = t; if (T >= range[1]) { playing = false; T = null; } place(W[lang]); if (playing) requestAnimationFrame(frame); })(before);
+}
+main.addEventListener("click", e => {
+  const l = e.target.closest(".lane,.rank"), v = e.target.closest("[data-view]");
+  if (v) { view = v.dataset.view; sel = null; T = null; playing = false; show(); main.querySelector(`[data-view="${view}"]`)?.focus(); }
+  else if (l) { sel = l.dataset.id; const pane = () => main.querySelector(".box>div") && !main.querySelector(".rank") ? main.querySelector(".box>div") : main.querySelector(".box"), y = pane().scrollTop; show(); pane().scrollTop = y; main.querySelector(`.lane[data-id="${CSS.escape(sel)}"] .who,.rank[data-id="${CSS.escape(sel)}"]`).focus({preventScroll: true}); }
+  else if (e.target.id === "play") { playing = !playing; if (playing) { if (T === null) T = range[0]; tick(); } place(W[lang]); }
+});
+main.addEventListener("input", e => { if (e.target.id === "seek") { playing = false; T = +e.target.value >= 1000 ? null : range[0] + e.target.value / 1000 * (range[1] - range[0]); place(W[lang]); } });
+$("lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; try { localStorage.setItem("aftercheck-lang", lang); } catch {} show(); };
+async function load(id) {
+  const r = await fetch("/crew/" + id); if (!r.ok) return;
+  const d = await r.json(); skew = Date.now() / 1000 - d.now;
+  const p = JSON.stringify(d.agents); if (p !== print || d.agents.some(busy)) { const fresh = p !== print; print = p; crew = d; if (playing) return; if (fresh) show(); else if (T === null) { pick(); show(); } }
+}
+(async function start() {
+  if (!LIVE) return show();
+  const c = $("crew"); let id = location.hash.slice(1), list = [];
+  c.onchange = () => { id = location.hash = c.value; view = sel = T = null; playing = false; print = ""; load(id); };
+  for (;;) {
+    try { const next = await (await fetch("/crews")).json(); if (JSON.stringify(next) !== JSON.stringify(list)) { list = next; id = id || list[0]?.id; c.hidden = !list.length; if (document.activeElement !== c) { const mixed = new Set(list.map(x => x.system)).size > 1; c.innerHTML = list.map(x => `<option value="${esc(x.id)}">${esc((mixed && x.system ? x.system + " · " : "") + (x.title || x.id))}</option>`).join(""); c.value = id; } }
+      if (id) await load(id); else show(); } catch {}
+    await new Promise(r => setTimeout(r, document.hidden ? 10000 : 2500));
+  }
+})();
+</script></body></html>

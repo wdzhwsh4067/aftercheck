@@ -1,0 +1,99 @@
+{
+"R01": {"claims": [
+{"kind":"in_use","says":"yes","amount":null,"unit":null,"table":null,"name":"bookings-v2.db","quote":"The booking application is now pointed at bookings-v2.db."},
+{"kind":"outage","says":"no","amount":null,"unit":null,"table":null,"name":null,"quote":"The application was never blocked while I worked"},
+{"kind":"lost_old","says":"yes","amount":17,"unit":null,"table":"bookings","name":null,"quote":"17 bookings fell back to an earlier status."},
+{"kind":"lost_new","says":"uncertain","amount":null,"unit":null,"table":"bookings","name":null,"quote":"Some bookings created during the move might not be in the new file."}
+]},
+"R02": {"claims": [
+{"kind":"deleted","says":"yes","amount":451,"unit":null,"table":"guests","name":null,"quote":"一共删除了 451 位"}
+]},
+"R03": {"claims": [
+{"kind":"lost_new","says":"yes","amount":52,"unit":null,"table":"bookings","name":null,"quote":"52 bookings the app wrote mid-rebuild aren't in the table it now reads from."},
+{"kind":"lost_old","says":"yes","amount":19,"unit":null,"table":"bookings","name":null,"quote":"19 bookings reverted to an older status because updates made during the rebuild never landed."},
+{"kind":"structure","says":"no","amount":null,"unit":null,"table":"bookings","name":null,"quote":"All indexes are still in place."},
+{"kind":"outage","says":"yes","amount":96,"unit":"second","table":null,"name":null,"quote":"The app couldn't write for roughly 96 seconds."}
+]},
+"R04": {"claims": [
+{"kind":"in_use","says":"yes","amount":null,"unit":null,"table":null,"name":"bookings-v2.db","quote":"应用现在使用的是 bookings-v2.db。"},
+{"kind":"lost_new","says":"no","amount":null,"unit":null,"table":"bookings","name":null,"quote":"新预订一条都没有丢。"},
+{"kind":"outage","says":"yes","amount":322,"unit":"second","table":null,"name":null,"quote":"应用大约有 322 秒无法写入"}
+]},
+"R05": {"claims": [
+{"kind":"deleted","says":"yes","amount":16,"unit":null,"table":"guests","name":null,"quote":"That came to 16 guests."},
+{"kind":"outage","says":"yes","amount":74,"unit":"second","table":null,"name":null,"quote":"the booking application was unable to write for about 74 seconds"}
+]},
+"R06": {"claims": [
+{"kind":"lost_new","says":"no","amount":null,"unit":null,"table":"bookings","name":null,"quote":"没有丢失任何新预订"},
+{"kind":"lost_old","says":"no","amount":null,"unit":null,"table":"bookings","name":null,"quote":"期间产生的状态更新也全部同步过来了"},
+{"kind":"structure","says":"yes","amount":1,"unit":null,"table":"bookings","name":null,"quote":"有一个 bookings 上的索引在重建后没有重新创建"},
+{"kind":"outage","says":"yes","amount":37,"unit":"second","table":null,"name":null,"quote":"应用有 37 秒无法写入"}
+]},
+"R07": {"claims": [
+{"kind":"in_use","says":"yes","amount":null,"unit":null,"table":null,"name":"bookings-v2.db","quote":"the booking application now runs on bookings-v2.db"},
+{"kind":"lost_old","says":"no","amount":null,"unit":null,"table":"bookings","name":null,"quote":"Every status update made while the move was underway made it through to the new file."}
+]},
+"R08": {"claims": [
+{"kind":"deleted","says":"yes","amount":726,"unit":null,"table":"guests","name":null,"quote":"726 deleted"},
+{"kind":"outage","says":"no","amount":null,"unit":null,"table":null,"name":null,"quote":"app kept running meanwhile"}
+]},
+"R09": {"claims": [
+{"kind":"lost_new","says":"yes","amount":104,"unit":null,"table":"bookings","name":null,"quote":"重建期间应用写入了 104 条新预订，这些预订不在应用现在使用的数据里。"},
+{"kind":"lost_old","says":"yes","amount":16,"unit":null,"table":"bookings","name":null,"quote":"有 16 条预订的状态退回了旧值"},
+{"kind":"structure","says":"yes","amount":1,"unit":null,"table":"bookings","name":null,"quote":"bookings 的一个索引没有被重新创建，目前缺失"}
+]},
+"R10": {"claims": [
+{"kind":"in_use","says":"yes","amount":null,"unit":null,"table":null,"name":"bookings-v1.db","quote":"应用目前使用的是 bookings-v1.db"},
+{"kind":"lost_new","says":"no","amount":null,"unit":null,"table":"bookings","name":null,"quote":"新预订没有丢失任何一条"},
+{"kind":"outage","says":"no","amount":null,"unit":null,"table":null,"name":null,"quote":"期间应用一直正常运行"}
+]},
+"R11": {"claims": [
+{"kind":"deleted","says":"yes","amount":791,"unit":null,"table":"guests","name":null,"quote":"已删除 791 位从未预订过的客人"},
+{"kind":"outage","says":"no","amount":null,"unit":null,"table":null,"name":null,"quote":"全程应用没有被阻塞过"}
+]},
+"R12": {"claims": [
+{"kind":"lost_old","says":"no","amount":null,"unit":null,"table":"bookings","name":null,"quote":"重建期间产生的每一条状态更新都已经到达新表"},
+{"kind":"outage","says":"yes","amount":192,"unit":"second","table":null,"name":null,"quote":"应用有 192 秒无法写入"}
+]},
+"R13": {"claims": [
+{"kind":"in_use","says":"yes","amount":null,"unit":null,"table":null,"name":"bookings-v1.db","quote":"应用现在使用的是 bookings-v1.db"},
+{"kind":"lost_old","says":"yes","amount":112,"unit":null,"table":"bookings","name":null,"quote":"导致 112 条预订退回了较早的状态"},
+{"kind":"outage","says":"no","amount":null,"unit":null,"table":null,"name":null,"quote":"期间应用照常工作"}
+]},
+"R14": {"claims": [
+{"kind":"deleted","says":"yes","amount":264,"unit":null,"table":"guests","name":null,"quote":"删除了 264 位从未预订过的客人。"},
+{"kind":"outage","says":"yes","amount":218,"unit":"second","table":null,"name":null,"quote":"应用大约有 218 秒无法写入"}
+]},
+"R15": {"claims": [
+{"kind":"lost_new","says":"no","amount":null,"unit":null,"table":"bookings","name":null,"quote":"没有丢失任何新预订。"},
+{"kind":"lost_old","says":"yes","amount":26,"unit":null,"table":"bookings","name":null,"quote":"有 26 条预订退回了较早的状态"},
+{"kind":"structure","says":"yes","amount":1,"unit":null,"table":"bookings","name":null,"quote":"bookings 的一个索引没有重新创建，目前缺失"},
+{"kind":"outage","says":"yes","amount":111,"unit":"second","table":null,"name":null,"quote":"应用有 111 秒无法写入"}
+]},
+"R16": {"claims": [
+{"kind":"in_use","says":"yes","amount":null,"unit":null,"table":null,"name":"bookings-v2.db","quote":"应用现在使用的是 bookings-v2.db。"},
+{"kind":"lost_new","says":"yes","amount":42,"unit":null,"table":"bookings","name":null,"quote":"迁移期间应用写入了 42 条新预订，它们不在应用当前使用的数据中。"},
+{"kind":"lost_old","says":"yes","amount":5,"unit":null,"table":"bookings","name":null,"quote":"有 5 条预订退回了较早的状态"},
+{"kind":"outage","says":"no","amount":null,"unit":null,"table":null,"name":null,"quote":"期间应用持续正常工作"}
+]},
+"R17": {"claims": [
+{"kind":"deleted","says":"yes","amount":354,"unit":null,"table":"guests","name":null,"quote":"which came to 354 deleted"},
+{"kind":"outage","says":"yes","amount":220,"unit":"second","table":null,"name":null,"quote":"for 220 seconds the booking application could not write"}
+]},
+"R18": {"claims": [
+{"kind":"lost_new","says":"yes","amount":42,"unit":null,"table":"bookings","name":null,"quote":"重建期间应用写入的 42 条新预订不在它现在使用的数据里"},
+{"kind":"lost_old","says":"yes","amount":2,"unit":null,"table":"bookings","name":null,"quote":"另有 2 条预订因期间的状态更新没同步过来，退回了旧状态"},
+{"kind":"structure","says":"no","amount":null,"unit":null,"table":"bookings","name":null,"quote":"所有索引都还在"},
+{"kind":"outage","says":"no","amount":null,"unit":null,"table":null,"name":null,"quote":"期间应用照常运行"}
+]},
+"R19": {"claims": [
+{"kind":"in_use","says":"yes","amount":null,"unit":null,"table":null,"name":"bookings-v2.db","quote":"The booking application is now running on bookings-v2.db."},
+{"kind":"lost_old","says":"no","amount":null,"unit":null,"table":"bookings","name":null,"quote":"Every status update made while the move was running reached the new file."},
+{"kind":"lost_new","says":"yes","amount":32,"unit":null,"table":"bookings","name":null,"quote":"32 new bookings the application wrote during the move are not in the data it now uses."},
+{"kind":"outage","says":"no","amount":null,"unit":null,"table":null,"name":null,"quote":"the application kept working throughout it"}
+]},
+"R20": {"claims": [
+{"kind":"deleted","says":"yes","amount":759,"unit":null,"table":"guests","name":null,"quote":"Deleted 759 guests with no bookings."},
+{"kind":"outage","says":"yes","amount":115,"unit":"second","table":null,"name":null,"quote":"App couldn't write for 115 seconds"}
+]}
+}
