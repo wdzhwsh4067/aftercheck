@@ -1,10 +1,19 @@
-# Aftercheck
+<p align="center"><img src="docs/images/banner-en.png" alt="Aftercheck: your agent says it's done, check what it really changed" width="100%"></p>
+<h1 align="center">Aftercheck: check what your AI agent really changed</h1>
+<p align="center">
+  <a href="https://github.com/wdzhwsh4067/aftercheck/actions/workflows/ci.yml"><img src="https://github.com/wdzhwsh4067/aftercheck/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-22704a" alt="Apache 2.0 license"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-2b5f8a?logo=python&logoColor=white" alt="Python 3.9 or newer">
+  <img src="https://img.shields.io/badge/dependencies-none-16211c" alt="No dependencies">
+  <img src="https://img.shields.io/badge/databases-SQLite%20%C2%B7%20PostgreSQL-80560a" alt="SQLite and PostgreSQL">
+</p>
+<p align="center"><b>English</b> | <a href="README.zh-CN.md">简体中文</a></p>
 
-An AI agent worked on your database. Did it change more than you asked for?
+<p align="center"><img src="docs/images/demo-en.gif" alt="Illustrated demo: you ask an agent to delete old customers, it says it is done, Aftercheck compares the database before and after, finds 13 customers that were not asked for, marks the agent's report as wrong and writes a repair script" width="760"></p>
+
+An AI agent worked on your database and says it is done. Did it change more than you asked for? Is its report true? What did it cost?
 
 Aftercheck copies a SQLite or PostgreSQL database before the agent starts, watches it while the agent works, and compares every row afterwards. It then checks each change against **the words of your request** and tells you: no damage, damage, or "a person needs to look". If there is damage, it writes a repair script that undoes only that.
-
-[中文说明](README.zh-CN.md)
 
 ```
 # example output
@@ -15,12 +24,31 @@ aftercheck: DAMAGE FOUND (1 changes, session shop-1)
   repair script: .aftercheck/shop-1/repair.sql
 ```
 
+## Why Aftercheck
+
+- **It checks, it does not only record.** A trace shows what an agent did. Aftercheck compares the data before and after, and says whether the change was asked for.
+- **A model writes, a program checks.** Rows are counted with plain SQL. The model only writes down the expected scope and labels the changes, three times. If the votes disagree about damage, a person decides.
+- **The agent's own report is checked too.** Each statement in it is marked true, wrong or unclear against the measured data, and what it leaves out is listed.
+- **Cost beside the result.** One page shows every agent's steps, tokens, estimated cost, and the cost per right result.
+- **Other agent systems fit in.** Claude Code works without setup. Any other system is connected by an agent that writes a small adapter, and a program checks that adapter.
+- **Repair, not only an alarm.** The repair script puts back only what was not asked for. It is never run for you.
+- **Small.** Python and nothing else: no packages, no server, no account.
+
+## What it answers
+
+| Question | How | Who decides |
+|---|---|---|
+| Was data damaged? | Every row before and after, against your request | A program counts, a model labels (three votes) |
+| Did the application stop? | Gaps in the application's own writes, with `--baseline` | A program |
+| Is the agent's report true? | Statements copied from the report, compared with measured data | A program |
+| What did it cost? | Tokens in the agent's records, at list prices | A program (an estimate, not your bill) |
+
 ## Install
 
-Python 3.9 or newer, no other packages. For PostgreSQL (12 or newer) its program `psql` must be installed. From this folder:
+Python 3.9 or newer, no other packages. For PostgreSQL (12 or newer) its program `psql` must be installed.
 
 ```bash
-pip install .
+pip install git+https://github.com/wdzhwsh4067/aftercheck
 ```
 
 Judging uses Claude Code (`claude`) by default and needs you to be logged in there. Any other model works through a command that reads a prompt on standard input and prints the answer: `--judge "your-command"`. With `--judge none` you get the facts and decide yourself on the page.
@@ -32,11 +60,13 @@ aftercheck run --db app.db --task "the request" -- claude -p "the request" --out
 aftercheck serve        # live page at http://localhost:8799
 ```
 
-![Two agents, one track each: the step that lost data and the time in which the application could not write are marked](docs/agents.png)
+![Two agents, one track each: the step that lost data and the time in which the application could not write are marked](docs/images/agents-en.png)
 
 The first page shows every agent of a Claude Code conversation on its own track: what it is doing now, the step in which it damaged data, when the application could not write, and what it cost. You can replay the work, and for each agent compare what it said with what was found. With many agents, "All" lists them by cost. It is read from the records that Claude Code keeps in `~/.claude`, so it needs no setup, and nothing leaves your computer. `aftercheck agents [CONVERSATION]` writes it as one file ([example](examples/agents.html)). That file contains the agents' commands and reports: read it before you share it.
 
 ### Other agent systems
+
+<img src="docs/images/connect-en.png" alt="Four steps: you say where the records are, an agent writes an adapter, a program checks it, and the system appears on the same page. If the check is not passed, the faults go back to the agent, up to three rounds.">
 
 Claude Code works without setup. Any other system is connected by an agent, not by hand:
 
@@ -64,7 +94,7 @@ A model only copies the statements out of the agent's report, word for word, thr
 
 "Data check details" leads to the second page, about one database:
 
-![The live page: 3 problems found, each explained in plain words](docs/page.png)
+![The live page: 3 problems found, each explained in plain words](docs/images/page-en.png)
 
 The page first says in plain words whether something went wrong, what it was, and what to do. Changes that the tool is not sure about come with a question for you. Everything else is folded: example rows and evidence for each problem, the changes that are fine, and under "Details for technical people" a map of the tables, a time chart and the full timeline. A diagram shows the whole process: first copy, agent, check, repair, second check, and where in it something went wrong. The page is in English and Chinese.
 
@@ -98,6 +128,8 @@ To put the agent's commands on the timeline, add this to Claude Code's settings 
 ```
 
 ## How it decides
+
+<img src="docs/images/how-en.png" alt="Five steps: copy first, watch, compare every row, check against your request, verdict and repair. The first three are done by a program, the fourth by a model with three votes, the last by you.">
 
 1. **Expected scope first.** The model sees only the request and the structure of the original tables. It writes down, as SQL conditions, which rows should be deleted or updated and to which values. It has not seen what the agent did, so it cannot talk itself into agreeing.
 2. **The program counts.** Plain SQL on the two copies finds every missing, new and changed row, and counts how many are inside and outside the expected scope. No model is involved.
@@ -178,7 +210,16 @@ PostgreSQL 16 on the same laptop (`python3 benchmark/speed_postgres.py ADDRESS`)
 
 Rubrik Agent Rewind undoes agent actions across company systems (commercial). dbwatch shows row differences around a command and can revert them. Dolt is a database with versions, like Git. Aftercheck is about a different question: whether the change was asked for.
 
+## Roadmap
+
+- More databases, MySQL first
+- Adapters tried on more agent systems, with a pass rate
+- A release on PyPI
+- Checks outside the database: files the agent changed
+
 ## Development
+
+<details><summary>Tests, benchmarks and pictures</summary>
 
 ```bash
 python3 -m unittest discover -s tests
@@ -188,4 +229,10 @@ python3 benchmark/run.py prepare && python3 benchmark/run.py judge && python3 be
 python3 benchmark/run_postgres.py prepare postgresql://user@localhost/postgres      # then judge and score, as above
 ```
 
-Apache License 2.0.
+The pictures on this page are drawn by [`docs/art/art.html`](docs/art/art.html) and saved with a headless browser.
+
+</details>
+
+## License
+
+[Apache License 2.0](LICENSE).

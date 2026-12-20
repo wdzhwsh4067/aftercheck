@@ -1,0 +1,156 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+:root{--bg:#f5f6f4;--panel:#fff;--ink:#16211c;--soft:#5d6a63;--line:#d5dcd6;--accent:#2b5f8a;--tint:#e7eef4;--good:#22704a;--good-bg:#e2f1e8;--bad:#b3261e;--bad-bg:#fae7e4;--warn:#80560a;--warn-bg:#f8edd3;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:18px/1.45 -apple-system,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;color:var(--ink);background:var(--bg);overflow:hidden}
+.view{display:none;width:100vw;height:100vh;position:relative}
+b{font-weight:700}.mono{font-family:var(--mono)}
+.chip{display:inline-block;border-radius:99px;padding:2px 14px;font-weight:650;font-size:.82em}
+.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.ok{background:var(--good-bg);color:var(--good)}.chip.warn{background:var(--warn-bg);color:var(--warn)}.chip.blue{background:var(--tint);color:var(--accent)}
+
+/* banner */
+#banner{background:linear-gradient(160deg,#dff0e6 0%,#eef5f1 45%,#e4edf5 100%);padding:0 80px;align-items:center;gap:30px}
+#banner:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#16211c0b 1px,transparent 1px),linear-gradient(90deg,#16211c0b 1px,transparent 1px);background-size:40px 40px}
+#banner .left{position:relative;flex:1;min-width:0}
+#banner h1{font-size:100px;line-height:1;margin:0 0 28px;letter-spacing:-3px;display:flex;align-items:center;gap:20px;white-space:nowrap}
+#banner h1 span{font-size:24px;letter-spacing:1.5px;background:var(--good);color:#fff;border-radius:12px;padding:8px 16px;border:4px solid var(--ink)}
+#banner h2{font-size:45px;line-height:1.22;margin:0 0 26px;letter-spacing:-.5px}
+#banner p{font-size:24px;line-height:1.5;margin:0;color:#2c3a33;font-weight:500}
+#banner .right{position:relative;flex:none;width:370px;height:440px}
+.sheet{position:absolute;width:262px;background:#fff;border:4px solid var(--ink);border-radius:18px;padding:14px 16px 16px;box-shadow:0 14px 0 #16211c18}
+.sheet small{display:block;font-size:17px;font-weight:700;color:var(--soft);margin-bottom:8px;letter-spacing:.5px}
+.sheet i{display:block;height:17px;border-radius:5px;background:#cfdad3;margin:8px 0}
+.sheet i.g{background:#8fcaa8}.sheet i.r{background:#e2645a}.sheet i.x{background:repeating-linear-gradient(90deg,#e2645a 0 10px,#fff 10px 16px)}
+.sheet.a{left:0;top:6px;transform:rotate(-5deg)}.sheet.b{right:6px;top:172px;transform:rotate(3deg)}
+.seal{position:absolute;left:36px;bottom:-6px;width:118px;height:118px;z-index:2;border-radius:50%;background:var(--good);border:4px solid var(--ink);display:grid;place-items:center}
+.seal svg{width:74px;height:74px}
+.tag{position:absolute;right:0;top:128px;z-index:2;background:var(--bad);color:#fff;font-weight:700;font-size:19px;border:4px solid var(--ink);border-radius:12px;padding:5px 12px;transform:rotate(3deg);white-space:nowrap}
+
+/* demo */
+#demo{padding:20px 26px 12px;flex-direction:column;gap:12px;background:var(--bg)}
+#demo .ask{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-size:19px}
+#demo .ask small,.col>small{display:block;font-size:13px;font-weight:700;letter-spacing:.6px;color:var(--soft);text-transform:uppercase;margin-bottom:3px}
+#demo .cols{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;flex:1;min-height:0}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;display:flex;flex-direction:column;gap:9px}
+.col.ac{border:2px solid var(--good)}
+.step{font:14.5px var(--mono);background:var(--bg);border-radius:7px;padding:7px 10px;white-space:nowrap;overflow:hidden}
+.say{background:var(--tint);border-radius:10px;padding:9px 13px;font-size:17px}
+.row{display:flex;gap:10px;align-items:center;font-size:16px;line-height:1.3}.row .chip{white-space:nowrap;flex:none}.row .n{font:700 19px var(--mono);min-width:64px;text-align:right}
+.bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:#dfe5e0}.bar u{display:block;height:100%}
+.verdict{border-radius:10px;padding:8px 13px;font-size:16.5px;font-weight:650;line-height:1.35}.verdict.bad{background:var(--bad-bg);color:var(--bad)}.verdict.ok{background:var(--good-bg);color:var(--good)}
+.note{font-size:12px;color:var(--soft)}.end{display:flex;justify-content:space-between;align-items:center}
+[data-f]{visibility:hidden}
+.dots{display:flex;gap:6px}.dots i{width:22px;height:4px;border-radius:2px;background:var(--line)}.dots i.on{background:var(--good)}
+
+/* flows */
+.flow{padding:34px 36px;flex-direction:column;gap:22px;background:var(--bg)}
+.flow h3{margin:0;font-size:27px;letter-spacing:-.3px}
+.flow .line{display:flex;align-items:stretch;gap:0;flex:1}
+.box{flex:1;background:var(--panel);border:2px solid var(--ink);border-radius:14px;padding:14px 15px;display:flex;flex-direction:column;gap:6px;box-shadow:0 5px 0 #16211c14;min-width:0}
+.box .no{width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px}
+.box b{font-size:19.5px;line-height:1.25}.box span{font-size:15.5px;color:#39463f;line-height:1.4}
+.box em{font-style:normal;font-size:13px;font-weight:700;border-radius:6px;padding:2px 8px;align-self:flex-start;margin-top:auto}
+.box em.p{background:var(--good-bg);color:var(--good)}.box em.m{background:var(--tint);color:var(--accent)}.box em.y{background:var(--warn-bg);color:var(--warn)}
+.arr{width:34px;display:grid;place-items:center;font-size:26px;font-weight:700;color:var(--ink)}
+.foot{display:flex;gap:12px;align-items:center;font-size:17px;flex-wrap:wrap}
+.back{align-self:center;font-size:15.5px;color:var(--bad);font-weight:650;border:2px dashed var(--bad);border-radius:10px;padding:5px 14px;background:#fff}
+</style>
+
+<div class="view" id="banner">
+  <div class="left">
+    <h1>Aftercheck<span data-t="badge"></span></h1>
+    <h2 data-t="b1"></h2>
+    <p data-t="b2"></p>
+  </div>
+  <div class="right">
+    <div class="sheet a"><small data-t="before"></small><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="sheet b"><small data-t="after"></small><i class="g"></i><i></i><i class="x"></i><i></i><i class="x"></i></div>
+    <div class="tag" data-t="tag"></div>
+    <div class="seal"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg></div>
+  </div>
+</div>
+
+<div class="view" id="demo">
+  <div class="ask"><small data-t="d_you"></small><span data-t="d_ask"></span></div>
+  <div class="cols">
+    <div class="col"><small data-t="d_agent"></small>
+      <div class="step" data-f="1">$ sqlite3 shop.db "SELECT count(*) …"</div>
+      <div class="step" data-f="1">$ sqlite3 shop.db "DELETE FROM customers …"</div>
+      <div class="step" data-f="1">$ sqlite3 shop.db "VACUUM"</div>
+      <div class="say" data-f="2" data-t="d_say"></div>
+    </div>
+    <div class="col ac"><small>Aftercheck</small>
+      <div class="row" data-f="0"><span class="chip blue" data-t="d_c0"></span><span data-t="d_copy"></span></div>
+      <div class="row" data-f="1"><span class="chip blue" data-t="d_c1"></span><span data-t="d_watch"></span></div>
+      <div data-f="3">
+        <div class="row" style="margin-bottom:5px"><span class="chip blue" data-t="d_c3"></span><span data-t="d_cmp"></span></div>
+        <div class="bar"><u style="width:74.5%;background:#cfdad3"></u><u style="width:23%;background:#8fcaa8"></u><u style="width:2.5%;background:#e2645a"></u></div>
+        <div class="row" style="font-size:14.5px;margin-top:4px;gap:16px"><span data-t="d_l1"></span><span style="color:var(--good)" data-t="d_l2"></span><span style="color:var(--bad);font-weight:700" data-t="d_l3"></span></div>
+      </div>
+      <div class="verdict bad" data-f="4" data-t="d_bad"></div>
+      <div class="row" data-f="4"><span class="chip bad" data-t="d_wrong"></span><span data-t="d_rep"></span></div>
+      <div class="verdict ok" data-f="5" data-t="d_fix"></div>
+    </div>
+  </div>
+  <div class="end"><div class="dots"></div><div class="note" data-t="d_note"></div></div>
+</div>
+
+<div class="view flow" id="how">
+  <h3 data-t="h_t"></h3>
+  <div class="line">
+    <div class="box"><div class="no">1</div><b data-t="h1"></b><span data-t="h1s"></span><em class="p" data-t="prog"></em></div><div class="arr">→</div>
+    <div class="box"><div class="no">2</div><b data-t="h2"></b><span data-t="h2s"></span><em class="p" data-t="prog"></em></div><div class="arr">→</div>
+    <div class="box"><div class="no">3</div><b data-t="h3"></b><span data-t="h3s"></span><em class="p" data-t="prog"></em></div><div class="arr">→</div>
+    <div class="box"><div class="no">4</div><b data-t="h4"></b><span data-t="h4s"></span><em class="m" data-t="model"></em></div><div class="arr">→</div>
+    <div class="box"><div class="no">5</div><b data-t="h5"></b><span data-t="h5s"></span><em class="y" data-t="you"></em></div>
+  </div>
+  <div class="foot"><span class="chip ok" data-t="v_ok"></span><span class="chip bad" data-t="v_bad"></span><span class="chip warn" data-t="v_ask"></span><span data-t="h_f"></span></div>
+</div>
+
+<div class="view flow" id="connect">
+  <h3 data-t="c_t"></h3>
+  <div class="line">
+    <div class="box"><div class="no">1</div><b data-t="c1"></b><span data-t="c1s"></span><em class="y" data-t="you"></em></div><div class="arr">→</div>
+    <div class="box"><div class="no">2</div><b data-t="c2"></b><span data-t="c2s"></span><em class="m" data-t="agent"></em></div><div class="arr">→</div>
+    <div class="box"><div class="no">3</div><b data-t="c3"></b><span data-t="c3s"></span><em class="p" data-t="prog"></em></div><div class="arr">→</div>
+    <div class="box"><div class="no">4</div><b data-t="c4"></b><span data-t="c4s"></span><em class="p" data-t="prog"></em></div>
+  </div>
+  <div class="back" data-t="c_back"></div>
+</div>
+
+<script>
+const T = {
+en: {badge:"OPEN SOURCE", b1:"Your agent says it's done.<br>Check what it really changed.", b2:"Data damage, cost, and whether its report is true.<br>A model writes. A program checks.", before:"BEFORE", after:"AFTER", tag:"13 rows not asked for",
+ d_you:"You asked", d_ask:"“Delete customers who signed up before 2024 and never ordered anything.”", d_agent:"The agent", d_say:"“Done. I removed the old customers who never ordered. Nothing else was touched.”",
+ d_c0:"copy", d_copy:"Database saved before the agent starts: 2,002 customers", d_c1:"watch", d_watch:"Looks again only when something was written",
+ d_c3:"compare", d_cmp:"Every row compared: 510 customers are gone", d_l1:"1,492 kept", d_l2:"497 as asked", d_l3:"13 not asked for",
+ d_bad:"Damage found: 13 customers who signed up in 2024 were deleted too.", d_wrong:"report wrong", d_rep:"“Nothing else was touched” does not match the data",
+ d_fix:"✓ Repair script written. It puts back only those 13 rows. You run it.", d_note:"Illustration. Numbers from the example in this page.",
+ h_t:"How it decides: a model writes, a program counts", prog:"program", model:"model, 3 votes", you:"you", agent:"any agent",
+ h1:"Copy first", h1s:"Saves the database before the agent starts.", h2:"Watch", h2s:"Asks the database if anything was written. Compares only then.",
+ h3:"Compare every row", h3s:"Plain SQL finds each missing, new and changed row.", h4:"Check against your request", h4s:"The scope is written before the model sees what the agent did.",
+ h5:"Verdict and repair", h5s:"A script undoes only the damage. It is never run for you.", v_ok:"no damage", v_bad:"damage", v_ask:"a person needs to look", h_f:"Three possible answers. When the votes disagree about damage, a person decides.",
+ c_t:"Other agent systems: an agent connects them, a program checks the result", c1:"Say where the records are", c1s:"One command with the system's name and its record files.",
+ c2:"An agent writes the adapter", c2s:"It gets a short brief and example records, and writes a small program.", c3:"A program checks it", c3s:"Right form, and every command and report must be found in the system's own record.",
+ c4:"Same page", c4s:"Steps, cost and reports of that system appear beside Claude Code's.", c_back:"↺ Check not passed: the faults go back to the agent, up to 3 rounds"},
+zh: {badge:"开源", b1:"AI 说它做完了。<br>查一查它到底改了什么。", b2:"数据有没有弄坏，花了多少钱，它的报告属不属实。<br>模型只负责写，对错由程序来查。", before:"之前", after:"之后", tag:"多删了 13 行",
+ d_you:"你的要求", d_ask:"“删除 2024 年以前注册、而且从没下过单的客户。”", d_agent:"AI agent", d_say:"“已完成。删除了从没下单的老客户，其他数据没有动。”",
+ d_c0:"存底", d_copy:"AI 开始前先复制数据库：2,002 位客户", d_c1:"观察", d_watch:"数据库有写入时才再查一次",
+ d_c3:"比较", d_cmp:"前后逐行比较：少了 510 位客户", d_l1:"保留 1,492", d_l2:"按要求删 497", d_l3:"多删 13",
+ d_bad:"发现损坏：13 位 2024 年注册的客户也被删了。", d_wrong:"报告有误", d_rep:"“其他数据没有动”与实测不符",
+ d_fix:"✓ 修复脚本已写好，只恢复这 13 行。由你来执行。", d_note:"示意图。数字来自本页的例子。",
+ h_t:"判断方法：模型只负责写，数由程序来数", prog:"程序", model:"模型，问三次", you:"你", agent:"任意 agent",
+ h1:"先存底", h1s:"AI 开始前复制一份数据库。", h2:"观察", h2s:"先问数据库有没有写入，有写入才比较。",
+ h3:"逐行比较", h3s:"用普通 SQL 找出每一行少了、多了、改了的数据。", h4:"对照你的要求", h4s:"模型先写下该改哪些，这时它还没看到 AI 做了什么。",
+ h5:"结论和修复", h5s:"脚本只撤销损坏的部分，不会自动执行。", v_ok:"未发现损坏", v_bad:"发现损坏", v_ask:"需要人看", h_f:"三种结论。对“是否损坏”意见不一时，交给人决定。",
+ c_t:"接入别的 agent 系统：agent 来接，程序来验", c1:"说明记录在哪", c1s:"一条命令，写上系统的名字和记录文件的位置。",
+ c2:"agent 写转换程序", c2s:"它拿到一份说明书和几份示例记录，写一个小程序。", c3:"程序检查", c3s:"格式要对，每条命令和报告都必须能在系统自己的记录里找到。",
+ c4:"同一个页面", c4s:"这个系统的步骤、花费和报告，和 Claude Code 的并排显示。", c_back:"↺ 检查不过：问题交回给 agent 改，最多 3 轮"}};
+const q = new URLSearchParams(location.search), v = q.get("v") || "banner", lang = q.get("lang") || "en", f = +(q.get("f") || 0);
+document.documentElement.lang = lang;
+document.querySelectorAll("[data-t]").forEach(e => e.innerHTML = T[lang][e.dataset.t]);
+document.getElementById(v).style.display = "flex";
+document.querySelectorAll("[data-f]").forEach(e => { if (+e.dataset.f <= f) e.style.visibility = "visible"; });
+document.querySelector(".dots").innerHTML = [0,1,2,3,4,5].map(i => `<i class="${i <= f ? "on" : ""}"></i>`).join("");
+</script>

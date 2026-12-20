@@ -1,17 +1,54 @@
-# Aftercheck
+<p align="center"><img src="docs/images/banner-zh.png" alt="Aftercheck：AI 说它做完了，查一查它到底改了什么" width="100%"></p>
+<h1 align="center">Aftercheck：查一查 AI agent 到底改了什么</h1>
+<p align="center">
+  <a href="https://github.com/wdzhwsh4067/aftercheck/actions/workflows/ci.yml"><img src="https://github.com/wdzhwsh4067/aftercheck/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-22704a" alt="Apache 2.0 许可"></a>
+  <img src="https://img.shields.io/badge/Python-3.9%2B-2b5f8a?logo=python&logoColor=white" alt="Python 3.9 以上">
+  <img src="https://img.shields.io/badge/dependencies-none-16211c" alt="无依赖">
+  <img src="https://img.shields.io/badge/databases-SQLite%20%C2%B7%20PostgreSQL-80560a" alt="SQLite 和 PostgreSQL">
+</p>
+<p align="center"><a href="README.md">English</a> | <b>简体中文</b></p>
 
-AI agent 动过你的数据库之后，有没有改了你没让它改的东西？
+<p align="center"><img src="docs/images/demo-zh.gif" alt="示意动画：你让 AI 删除老客户，它说做完了；Aftercheck 比较前后的数据库，发现多删了 13 位客户，标出 AI 的报告有误，并写好修复脚本" width="760"></p>
+
+AI agent 动过你的数据库，说它做完了。它有没有改了你没让它改的东西？它的报告属实吗？花了多少钱？
 
 Aftercheck 在 agent 开始前复制一份 SQLite 或 PostgreSQL 数据库，工作期间持续观察，结束后逐行比较，再拿每一项变化去对照**你当初那句要求**，给出三种结论之一：未发现损坏、发现损坏、需要人看。发现损坏时，会写好一个只撤销损坏部分的修复脚本。
 
-[English](README.md)
+```
+# 输出示例
+$ aftercheck run --db shop.db --task "Delete customers who signed up before 2024 and never ordered anything." -- your-agent ...
+
+aftercheck: DAMAGE FOUND (1 changes, session shop-1)
+  damage  customers: 510 of 2,002 existing rows are gone: 13 customers who signed up in 2024 were deleted too.
+  repair script: .aftercheck/shop-1/repair.sql
+```
+
+## 为什么用 Aftercheck
+
+- **不只是记录，还要核对。** 记录只告诉你 AI 做了什么。Aftercheck 比较前后的数据，告诉你这些改动是不是你要的。
+- **模型只负责写，对错由程序查。** 行数用普通 SQL 来数。模型只写下预期范围、给变化分类，而且问三次。对“是否损坏”意见不一时，交给人决定。
+- **AI 自己的报告也要查。** 报告里的每句话都对照实测数据，标成属实、有误或说不清，并列出它没说的问题。
+- **花费和结果放在一起看。** 一个页面显示每个 AI 的步骤、token、估算花费，以及平均每次做好要花多少钱。
+- **别的 agent 系统也能接。** Claude Code 不用配置。别的系统由一个 agent 写一个小转换程序来接，再由程序检查这个转换程序。
+- **不只报警，还给修复。** 修复脚本只恢复不该动的部分，不会自动执行。
+- **很小。** 只要 Python：不依赖其他包，不用服务器，不用注册。
+
+## 它回答四个问题
+
+| 问题 | 怎么查 | 谁来判断 |
+|---|---|---|
+| 数据有没有弄坏？ | 前后逐行比较，再对照你的要求 | 程序来数，模型分类（问三次） |
+| 应用有没有停？ | 看应用自己的写入有没有中断，需要 `--baseline` | 程序 |
+| AI 的报告属实吗？ | 从报告里逐字摘出说法，对照实测数据 | 程序 |
+| 花了多少钱？ | AI 记录里的 token 数，按标价算 | 程序（是估算，不是账单） |
 
 ## 安装
 
-需要 Python 3.9 以上，不依赖其他包。检查 PostgreSQL（12 以上）还需要装有它自带的 `psql`。在本目录运行：
+需要 Python 3.9 以上，不依赖其他包。检查 PostgreSQL（12 以上）还需要装有它自带的 `psql`。
 
 ```bash
-pip install .
+pip install git+https://github.com/wdzhwsh4067/aftercheck
 ```
 
 判断默认调用 Claude Code（`claude`），需要先登录。也可以换成任何“从标准输入读问题、打印答案”的命令：`--judge "你的命令"`。用 `--judge none` 则只列事实，由你在网页上判断。
@@ -23,11 +60,13 @@ aftercheck run --db app.db --task "你的要求" -- claude -p "你的要求" --o
 aftercheck serve        # 实时页面 http://localhost:8799
 ```
 
-![两个 AI 各一条跑道，弄丢数据的步骤和应用停写的时间都标在上面](docs/agents-zh.png)
+![两个 AI 各一条跑道，弄丢数据的步骤和应用停写的时间都标在上面](docs/images/agents-zh.png)
 
 首页给一次 Claude Code 对话里的每个 AI 画一条跑道：现在在做什么、哪一步弄坏了数据、应用什么时候写不进数据、花了多少钱。可以重放整个过程，也可以对照每个 AI“自己怎么说”和“实际查到什么”。AI 很多时，“全部”会按花费排序。数据来自 Claude Code 存在 `~/.claude` 的记录，不用设置，也不会传出这台电脑。`aftercheck agents [对话]` 可以导出成一个文件（[示例](examples/agents.html)）。文件里有 AI 的命令和报告，分享前请先看一遍。
 
 ### 接入别的 agent 系统
+
+<img src="docs/images/connect-zh.png" alt="四步：你说明记录在哪，agent 写转换程序，程序检查，这个系统出现在同一个页面上。检查不过时，问题交回给 agent 改，最多三轮。">
 
 Claude Code 不用配置。别的系统由一个 agent 来接，不用人写：
 
@@ -55,7 +94,7 @@ aftercheck verify 会话名       # `aftercheck run` 会自动做这一步
 
 “数据检查详情”是第二个页面，讲某一个数据库：
 
-![实时页面：发现 3 个问题，每个都用大白话说明](docs/page-zh.png)
+![实时页面：发现 3 个问题，每个都用大白话说明](docs/images/page-zh.png)
 
 页面先用大白话说明有没有问题、出了什么问题、怎么办。工具拿不准的变化会直接向你提问。其他内容都收起来，需要时再点开：每个问题的示例数据和依据、正常的变化，以及“给技术人员看的详细信息”（数据库地图、出错时间图和完整时间线）。页面有中英文两种。
 
@@ -74,6 +113,8 @@ aftercheck run --db postgresql://reader@localhost/shop --task "你的要求" -- 
 自己启动 agent 时，用 `aftercheck start` 开始、`aftercheck stop` 结束。`--baseline 30` 会先观察应用 30 秒，避免把正常的新订单算到 agent 头上。`--hide email` 让某一列的值不出现在页面上，也不发给模型。
 
 ## 判断方法
+
+<img src="docs/images/how-zh.png" alt="五步：先存底、观察、逐行比较、对照你的要求、结论和修复。前三步由程序完成，第四步由模型完成并问三次，最后一步由你决定。">
 
 1. **先写预期范围。** 模型只看要求和原来的表结构，用 SQL 条件写下哪些行该删、该改、改成什么。这时它还不知道 agent 做了什么，所以不会顺着结果找理由。
 2. **程序来数。** 用普通 SQL 比较前后两份数据，数出范围内和范围外各有多少行。这一步没有模型参与。
@@ -131,4 +172,32 @@ aftercheck run --db postgresql://reader@localhost/shop --task "你的要求" -- 
 - 分不清某项变化是谁做的，只判断它是否符合要求和正常业务。
 - `.aftercheck` 文件夹里有数据库的完整副本，请像保护数据库一样保护它。发给模型的内容包括表结构、计数和示例数据，敏感列请用 `--hide`，或改用本地模型。
 
-采用 Apache License 2.0。
+## 相关工具
+
+Rubrik Agent Rewind 可以在企业的各个系统里撤销 agent 的操作（商业产品）。dbwatch 显示一条命令前后的行差异，并能还原。Dolt 是带版本的数据库，用法像 Git。Aftercheck 关心的是另一个问题：这些改动是不是你要的。
+
+## 接下来
+
+- 支持更多数据库，先做 MySQL
+- 在更多 agent 系统上试接入，给出通过率
+- 发布到 PyPI
+- 检查数据库以外的东西：AI 改过的文件
+
+## 开发
+
+<details><summary>测试、评测和图片</summary>
+
+```bash
+python3 -m unittest discover -s tests
+AFTERCHECK_TEST_PG=postgresql://user@localhost/postgres python3 -m unittest discover -s tests   # 连同 PostgreSQL
+python3 examples/hotel.py /tmp/hotel 600      # 一个不停写数据的应用，用来试迁移
+python3 benchmark/run.py prepare && python3 benchmark/run.py judge && python3 benchmark/run.py score
+```
+
+本页的图由 [`docs/art/art.html`](docs/art/art.html) 画出，用无界面浏览器保存。
+
+</details>
+
+## 许可
+
+[Apache License 2.0](LICENSE)。
